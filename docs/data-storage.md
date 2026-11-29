@@ -63,6 +63,12 @@ pnpm smoke:mcp http://127.0.0.1:8791/mcp
 
 The CLI refuses plaintext non-local data endpoints and follows no redirects with its bearer token. Publishing over an existing generation requires the matching collection-parent receipt produced by the collector. Rerun restore/collection after a conflict; do not force the pointer. Duplicate upload/commit retries are safe at the protocol level.
 
+## Preventing data commits
+
+The hourly collector has `contents: read` permission and checks out source with `persist-credentials: false`. It receives no GitHub write credential and runs no Git add, commit, or push commands. A setup step sets `SNAPSHOT_FILE` under `$RUNNER_TEMP`, outside the checkout; restore, collection, and publication all use that same disposable file. Only the R2 publication persists collected data. Provider evidence remains in the ignored `work/` scratch directory until the runner is discarded.
+
+`pnpm check:data-boundary` rejects staged or tracked files under `.data/`, `client/public/data/`, `mcp/.data/`, and `work/`, even if added with `git add --force`. This guard runs before collection and publication and as part of `pnpm check` for Pages builds. The workflow also checks that collection did not modify or stage tracked source files. Local `.data/` staging remains ignored and supported; recorded test fixtures remain valid source files.
+
 ## Verification
 
 ```sh

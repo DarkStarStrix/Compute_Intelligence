@@ -17,6 +17,11 @@ jobs:
       DATA_PUBLISH_TOKEN: ${{ secrets.DATA_PUBLISH_TOKEN }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Stage collector state outside the checkout
+        # Staging is disposable; R2 is the only durable data destination.
+        run: printf 'SNAPSHOT_FILE=%s/compute-intelligence/latest.json\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: pnpm/action-setup@v4
         with:
           version: 10.4.1
@@ -25,12 +30,19 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Reject tracked collector data
+        run: pnpm check:data-boundary
       - name: Restore checksum-verified private collector state
         run: pnpm data:restore
       - name: Collect public price observations
         run: pnpm collect
       - name: Publish verified data independently of the website
         run: pnpm data:publish
+      - name: Verify collection left Git unchanged
+        run: |
+          pnpm check:data-boundary
+          git diff --exit-code
+          git diff --cached --exit-code
       - name: Deliver price and restock notifications
         if: ${{ vars.WATCH_API_URL != '' }}
         run: pnpm exec tsx alerts/dispatch.ts
