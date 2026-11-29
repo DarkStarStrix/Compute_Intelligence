@@ -138,3 +138,56 @@ it("protects current/previous generations during cleanup even after a collection
   ).toBe(1);
   expect(removed).toEqual([["revisions/2026-11-25T20:00:00.000Z/state"]]);
 });
+
+it("archives only current evidence and rejects an HTML/checksum mismatch", async () => {
+  const { readEvidence, sha256 } = await import("../data-service/publish");
+  const { mkdtemp, writeFile, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const directory = await mkdtemp(join(tmpdir(), "compute-evidence-"));
+  try {
+    const metadata = {
+      sourceUrl: "https://alpha.example/pricing",
+      retrievedAt: "2026-11-29T17:00:00.000Z",
+      contentSha256: sha256(Buffer.from("verified")),
+      parserVersion: "alpha-1",
+    };
+    await writeFile(`${directory}/alpha.json`, JSON.stringify(metadata));
+    await writeFile(`${directory}/alpha.html`, "verified");
+    expect(await readEvidence("2026-11-29T18:00:00.000Z", directory)).toEqual(
+      {}
+    );
+    expect(
+      Object.keys(await readEvidence(metadata.retrievedAt, directory))
+    ).toHaveLength(2);
+    await writeFile(`${directory}/alpha.html`, "changed");
+    await expect(readEvidence(metadata.retrievedAt, directory)).rejects.toThrow(
+      "checksum mismatch"
+    );
+  } finally {
+    await rm(directory, { recursive: true });
+  }
+});
+
+it("retains current public API captures but excludes leftovers from an older run", async () => {
+  const { readEvidence } = await import("../data-service/publish");
+  const { mkdtemp, writeFile, utimes, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const dir = await mkdtemp(join(tmpdir(), "compute-api-evidence-"));
+  try {
+    const at = "2026-11-29T17:00:00.000Z",
+      path = `${dir}/public-api.json`;
+    await writeFile(path, JSON.stringify({ prices: [1, 2, 3] }));
+    const old = new Date("2026-11-29T16:00:00.000Z");
+    await utimes(path, old, old);
+    expect(await readEvidence(at, dir)).toEqual({});
+    const current = new Date(at);
+    await utimes(path, current, current);
+    expect(await readEvidence(at, dir)).toEqual({
+      "public-api.json": JSON.stringify({ prices: [1, 2, 3] }),
+    });
+  } finally {
+    await rm(dir, { recursive: true });
+  }
+});
