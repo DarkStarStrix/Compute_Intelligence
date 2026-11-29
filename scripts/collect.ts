@@ -169,7 +169,7 @@ export async function collect(
   return snapshotSchema.parse(next);
 }
 export async function main() {
-  const file = resolve("client/public/data/latest.json");
+  const file = resolve(process.env.SNAPSHOT_FILE ?? ".data/latest.json");
   let previous: Snapshot | null = null;
   try {
     previous = readSnapshot(JSON.parse(await readFile(file, "utf8")));
@@ -216,9 +216,14 @@ export async function main() {
   const serialized = writeSnapshot(snapshot);
   const bytes = Buffer.byteLength(serialized);
   if (bytes > 100 * 1024 * 1024)
-    throw new Error("Snapshot exceeds GitHub's 100 MiB file limit");
+    throw new Error("Snapshot exceeds collector size limit");
   await writeFile(temporary, serialized);
   await rename(temporary, file);
+  // Pin the publication to the state collection actually read, not a newer concurrent run.
+  await writeFile(
+    `${file}.parent.json`,
+    JSON.stringify({ snapshotAt: at, parent: previous?.generatedAt ?? null })
+  );
   console.log(
     `Snapshot: ${snapshot.history.length.toLocaleString("en-US")} history points, ${(bytes / 1024 / 1024).toFixed(2)} MiB`
   );
@@ -240,7 +245,7 @@ if (
   main().catch(error => {
     console.error(
       error instanceof Error &&
-        error.message === "Snapshot exceeds GitHub's 100 MiB file limit"
+        error.message === "Snapshot exceeds collector size limit"
         ? error.message
         : "Collection could not safely read or publish the snapshot."
     );

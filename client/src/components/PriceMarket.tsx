@@ -444,7 +444,7 @@ export function PriceMarket({
           : "Collector observations from the selected listing. History starts at its first successful collection."}{" "}
         The line connects recorded samples; between-sample prices are unknown.
         No fabricated candles, volume, or price ticks. Flat rates stay flat.
-        Collection is scheduled every 15 minutes. The page checks for new
+        Collection is scheduled hourly. The page checks for new
         snapshots every minute.
       </p>
     </div>

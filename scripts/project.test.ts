@@ -3,6 +3,7 @@ import {
   project,
   projectUrls,
   snapshotUrl,
+  dataServiceUrl,
   mcpDataUrl,
 } from "../shared/project";
 
@@ -11,10 +12,10 @@ describe("GitHub project routing", () => {
     expect(project.site).toBe(
       "https://darkstarstrix.github.io/Compute_Intelligence/"
     );
-    expect(snapshotUrl).toBe(`${project.site}data/current.json`);
-    expect(mcpDataUrl).toBe(`${project.site}data/mcp/`);
+    expect(snapshotUrl).toBe(`${dataServiceUrl}/data/current.json`);
+    expect(mcpDataUrl).toBe(`${dataServiceUrl}/data/mcp/`);
     expect(project.workflow).toBe(
-      "https://api.github.com/repos/DarkStarStrix/Compute_Intelligence/actions/workflows/pages.yml"
+      "https://api.github.com/repos/DarkStarStrix/Compute_Intelligence/actions/workflows/collect.yml"
     );
   });
   it("derives asset paths from the repository metadata while preserving case", () => {

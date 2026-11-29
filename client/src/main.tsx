@@ -36,7 +36,7 @@ void start();
 // Keep the mounted dashboard (tabs, filters, replay) while its subscribed data updates.
 function refreshPublishedData() {
   if (document.visibilityState === "visible")
-    void loadCatalog()
+    void loadCatalog(true)
       .then(mountDashboard)
       .catch(() => {});
 }

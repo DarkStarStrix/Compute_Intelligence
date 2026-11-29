@@ -21,7 +21,10 @@
     "deploy:mcp:dev": "wrangler deploy --config mcp/wrangler.jsonc",
     "smoke:mcp": "tsx scripts/mcp-smoke.ts",
     "smoke:mcp:refresh": "tsx scripts/mcp-refresh-smoke.ts",
-    "deploy:mcp": "wrangler deploy --config mcp/wrangler.jsonc --env production"
+    "deploy:mcp": "wrangler deploy --config mcp/wrangler.jsonc --env production",
+    "dev:data": "wrangler dev --config data-service/wrangler.jsonc --ip 127.0.0.1 --port 8792",
+    "data:publish": "tsx data-service/publish.ts",
+    "data:restore": "tsx data-service/restore.ts"
   },
   "dependencies": {
     "@block65/webcrypto-web-push": "2.0.0",

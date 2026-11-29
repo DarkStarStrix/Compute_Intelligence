@@ -4,7 +4,7 @@
   "compatibility_date": "2026-11-12",
   "workers_dev": false,
   "preview_urls": false,
-  "triggers": { "crons": ["12,27,42,57 * * * *"] },
+  "triggers": { "crons": ["12 * * * *"] },
   "upload_source_maps": true,
   "observability": {
     "enabled": true,

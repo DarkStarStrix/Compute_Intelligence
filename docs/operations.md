@@ -1,34 +1,32 @@
 # Operations and deployment
 
+> This branch contains the dev storage migration. Production schedules, Workers and Pages have not been changed. See [data storage](data-storage.md) for the dev setup and rollout gates.
+
 ## Scheduled collection and publication
 
-GitHub Actions schedules collection at minutes **8, 23, 38 and 53** of each hour. It validates and commits observations, builds the site, and deploys GitHub Pages. Scheduled runs can be delayed or skipped; publication time and individual source observation times are separate.
+The collector workflow schedules one run at minute **8** of each hour. It restores the last checksum-verified private state, reuses the existing provider adapters, and publishes data to the separate R2-backed service. It does not commit snapshots or rebuild the website.
 
-The Cloudflare backup checks at minutes **12, 27, 42 and 57**. It dispatches the same GitHub workflow when the relevant slot has no successful or active run. It depends on GitHub accepting and running the dispatch; it is not a second collector.
+The Cloudflare backup checks at minute **12** each hour and dispatches `collect.yml` if the primary slot has no successful or active run. The overdue threshold is **90 minutes**; provider quotes still become stale after **two hours**. The backup depends on GitHub accepting the dispatch and is not an independent collector.
 
-The backup uses a repository-scoped fine-grained GitHub token with **Actions: Read and write**, stored as the Worker secret `GITHUB_ACTIONS_TOKEN`. Never commit the token or put it in client configuration. Rotate it before expiration. The Worker logs a warning during the final seven days when GitHub reports token expiry. See [`refresh/`](../refresh/) for the deployed configuration.
+The backup keeps its existing repository-scoped `GITHUB_ACTIONS_TOKEN` with Actions read/write access. The new collector needs a public `DATA_API_URL` repository variable and a server-side `DATA_PUBLISH_TOKEN` secret. These are not configured in production by this dev change. The publication token can access the data Worker only, not the Cloudflare account.
 
-The app polls for a new publication every minute and when it regains focus. **Refresh** checks immediately; it does not execute provider collection. Users with repository write access can run **Refresh prices and deploy Pages** from Actions.
+The visible app checks a small revision marker every minute and on focus. An unchanged revision avoids downloading the full catalog but still recomputes stale availability. **Refresh** downloads the current catalog immediately; it does not execute provider collection.
 
 ## Failure and freshness behavior
 
-A successful provider refresh replaces that provider's listing set, including an authoritative empty set. A failed refresh retains the last verified offers without advancing timestamps or inventing history. A malformed previous snapshot stops collection. Provider exception text is not published. Public source evidence is retained as a one-day Actions artifact.
+Successful provider refreshes replace that provider's listings. Failed GPU and compute refreshes retain their original timestamps; failed refreshes do not invent history or stock reports. Malformed previous state stops collection. Provider exception strings are not published.
 
-Quotes from failed sources or older than two hours are stale. Old stock reports are not current capacity evidence. The app labels retained prices; MCP searches exclude stale quotes by default, unless `includeStale: true` is explicit.
+The working snapshot and public charts retain a rolling seven-day window. The private archive seeds that entire window and then keeps new/corrected observations and collected evidence in append-only hourly records. Records do not expire just because they leave the chart window. The migration does not recover data already pruned from the current file; older Git commits are left untouched.
 
-The existing collector retains a rolling seven-day history. Nebius also provides labeled hourly observations; other sources accumulate samples during collection. Price movers include listings that changed and later returned to their starting price.
+Uploads use immutable revision keys and R2-verified SHA-256 checksums. The current pointer advances conditionally only after its manifest, archive, working state and public bundle exist and match sizes/hashes. Competing publishers cannot overwrite each other. A collection-parent receipt prevents a collector from silently publishing over state it did not read. Restore verifies both hash and schema.
+
+Daily cleanup removes redundant serving/checkpoint revisions older than two days. The current generation and its predecessor are protected even during a prolonged outage. Cleanup never deletes `archive/`. Do not add an age-only bucket lifecycle rule that could delete the current checkpoint during an outage.
 
 ## GitHub Pages
 
-1. In repository **Settings → Pages**, select **GitHub Actions**.
-2. Push verified changes to `main`, or run **Refresh prices and deploy Pages** manually.
-3. Check both build and deployment jobs. Each deployment verifies that the public snapshot matches the revision built by that run.
+`pages.yml` deploys the frontend on code pushes or manual request. It runs checks/tests and builds with `VITE_DATA_API_URL` from the public `DATA_API_URL` variable. It has no collection cron or data commits. Only the deploy job has Pages/OIDC write permissions.
 
-The obsolete generated `gh-pages` demo is retained under tag `archive/legacy-gh-pages-2026-11-27`. Current deployments use Actions artifacts rather than that branch.
-
-The workflow uses Node 22, a frozen pnpm lockfile, type checking, tests, collection, and a Pages build. Only the build job can commit observations; only deployment receives Pages/OIDC write permissions. Public collection requires no provider API secrets.
-
-Keep the committed snapshot and parser fixtures. They are data and verification evidence, not disposable build output.
+The build refuses files in `client/public/data`. Production observations and archives must never return there. Private collector files live under ignored `.data/` during execution. Moving the tracked file does not remove old Git blobs or clones; history cleanup requires a separate verified backup and explicit decision.
 
 ## MCP deployment
 
@@ -40,7 +38,7 @@ pnpm deploy:mcp
 pnpm smoke:mcp https://compute-intelligence-mcp.allanw-mk.workers.dev/mcp
 ```
 
-Deployment requires Cloudflare authorization for the intended account. Production and dev environments have separate host allowlists and rate-limit namespaces. `pnpm deploy:mcp:dev` updates only the dev Worker. The public Worker reads the fixed Pages feed; collector publications do not require a Worker redeployment.
+Deployment requires Cloudflare authorization for the intended account. Production and dev environments have separate host allowlists and rate-limit namespaces. `pnpm deploy:mcp:dev` updates only the dev Worker. The public Worker reads its configured data-service feed; collector publications do not require a Worker redeployment.
 
 `/health` confirms service configuration, not provider freshness. Inspect tool publication/observation timestamps and Cloudflare logs for request failures. The IP quota is approximate and per Cloudflare location, not a hard global resource budget. See [MCP documentation](../mcp/README.md), [security boundaries](../mcp/SECURITY.md), and [verification evidence](../mcp/VERIFICATION.md).
 

@@ -12,9 +12,11 @@ export function projectUrls(value = repository) {
     repositoryUrl: `https://github.com/${value}`,
     site: `https://${owner.toLowerCase()}.github.io${base}`,
     base,
-    workflow: `https://api.github.com/repos/${value}/actions/workflows/pages.yml`,
+    workflow: `https://api.github.com/repos/${value}/actions/workflows/collect.yml`,
   };
 }
 export const project = projectUrls();
-export const snapshotUrl = `${project.site}data/current.json`;
-export const mcpDataUrl = `${project.site}data/mcp/`;
+export const dataServiceUrl =
+  "https://compute-intelligence-data.allanw-mk.workers.dev";
+export const snapshotUrl = `${dataServiceUrl}/data/current.json`;
+export const mcpDataUrl = `${dataServiceUrl}/data/mcp/`;
