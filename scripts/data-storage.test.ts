@@ -187,6 +187,11 @@ it("retains current public API captures but excludes leftovers from an older run
     expect(await readEvidence(at, dir)).toEqual({
       "public-api.json": JSON.stringify({ prices: [1, 2, 3] }),
     });
+    await writeFile(path, "invalid public JSON");
+    await utimes(path, current, current);
+    expect(await readEvidence(at, dir)).toEqual({
+      "public-api.json": "invalid public JSON",
+    });
   } finally {
     await rm(dir, { recursive: true });
   }

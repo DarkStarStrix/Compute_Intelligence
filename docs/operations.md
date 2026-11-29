@@ -1,6 +1,6 @@
 # Operations and deployment
 
-> This branch contains the dev storage migration. Production schedules, Workers and Pages have not been changed. See [data storage](data-storage.md) for the dev setup and rollout gates.
+> Data publication is independent of Pages deployment. See [data storage](data-storage.md) for storage contracts, local setup and the rollout checklist.
 
 ## Scheduled collection and publication
 
@@ -8,7 +8,7 @@ The collector workflow schedules one run at minute **38** of each hour. It resto
 
 The Cloudflare backup checks at minute **42** each hour and dispatches `collect.yml` if the primary slot has no successful or active run. The overdue threshold is **90 minutes**; provider quotes still become stale after **two hours**. The backup depends on GitHub accepting the dispatch and is not an independent collector.
 
-The backup keeps its existing repository-scoped `GITHUB_ACTIONS_TOKEN` with Actions read/write access. The new collector needs a public `DATA_API_URL` repository variable and a server-side `DATA_PUBLISH_TOKEN` secret. These are not configured in production by this dev change. The publication token can access the data Worker only, not the Cloudflare account.
+The backup keeps its existing repository-scoped `GITHUB_ACTIONS_TOKEN` with Actions read/write access. The new collector needs a public `DATA_API_URL` repository variable and a server-side `DATA_PUBLISH_TOKEN` secret. Keep these configured for the production collector. The publication token can access the data Worker only, not the Cloudflare account.
 
 The visible app checks a small revision marker every minute and on focus. An unchanged revision avoids downloading the full catalog but still recomputes stale availability. **Refresh** downloads the current catalog immediately; it does not execute provider collection.
 

@@ -116,7 +116,13 @@ export async function readEvidence(
   for (const name of await readdir(directory).catch(() => [])) {
     if (!/^[a-z0-9-]+\.json$/.test(name)) continue;
     const text = await readFile(`${directory}/${name}`, "utf8");
-    const parsed = evidenceSchema.safeParse(JSON.parse(text));
+    let value: unknown;
+    try {
+      value = JSON.parse(text);
+    } catch {
+      /* Retain malformed public responses as failure evidence. */
+    }
+    const parsed = evidenceSchema.safeParse(value);
     if (!parsed.success) {
       // Public API captures have no HTML evidence envelope. Only retain files written by this run.
       if ((await stat(`${directory}/${name}`)).mtimeMs >= Date.parse(at))

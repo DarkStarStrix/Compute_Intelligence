@@ -97,7 +97,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-This dev migration stores observations outside Git. Start the local R2-backed data service and seed it from a verified owner export before running the UI. See [data storage and local setup](docs/data-storage.md). No Cloudflare account is required for the local emulator.
+Observations are stored outside Git. Start the local R2-backed data service and seed it from a verified owner export before running the UI. See [data storage and local setup](docs/data-storage.md). No Cloudflare account is required for the local emulator.
 
 ```sh
 pnpm check             # TypeScript
