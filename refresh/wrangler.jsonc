@@ -2,6 +2,7 @@
   "name": "gpu-price-refresh-backup",
   "main": "worker.ts",
   "compatibility_date": "2026-11-12",
+  "compatibility_flags": ["global_fetch_strictly_public"],
   "workers_dev": false,
   "preview_urls": false,
   "triggers": { "crons": ["42 * * * *"] },

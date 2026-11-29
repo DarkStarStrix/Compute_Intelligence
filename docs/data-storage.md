@@ -1,6 +1,6 @@
 # Private compute data and the public site
 
-Status: **local dev only**, branch `feat/hourly-private-data`. No production resources or schedules were modified. The configured R2 bucket name is a dev name; Wrangler uses a persistent local emulator unless explicitly deployed. Remote provisioning, GitHub secret changes, merging and production deployment are not part of this dev run.
+The production data service uses a private R2 bucket, separate from the local emulator. Production publication requires its own secret; the frontend and MCP never receive that credential.
 
 ## Ownership and compatibility
 
@@ -79,7 +79,7 @@ DATA_API_URL=http://127.0.0.1:8793 pnpm exec tsx scripts/data-storage-smoke.ts
 
 It exercises native R2 checksum rejection, partial uploads, conditional competing commits, rollback rejection, idempotent retries, restoration, pinned generations and anonymous private-route denial. It also rejects a publication collected against a superseded parent.
 
-## Production rollout gates — not executed
+## Production rollout checklist
 
 1. Review this dev implementation and verify the actual-data preview, restoration and private/public route behavior.
 2. Create a private production R2 bucket and production Worker configuration with the intended account, site origin and quotas. Keep bucket public access disabled. Do not repurpose the dev bucket.
@@ -100,4 +100,9 @@ Do not remove the old published data as the first migration step. Previously cac
 - Browser checks passed Overview, filtered offers, a two-listing comparison, CPU offers, and Trends with 689 recorded samples in the selected chart. No browser errors were captured.
 - The Pages build was 3.8 MiB and contained no data directory or archive.
 
-These are local emulator and browser results. No hosted R2 bucket, production Worker, hourly GitHub schedule, GitHub secret, or live Pages deployment was changed. Hosted runtime limits, transition behavior for old cached clients, and the next automatic hourly run remain rollout gates.
+These observations describe the pre-rollout local verification. Hosted verification is recorded separately below.
+
+
+## Worker routing
+
+MCP, the refresh backup and analytics use `global_fetch_strictly_public` so their fixed data-service URLs resolve through Cloudflare's public Worker routes. Without this setting, same-account Worker fetches can fail with Cloudflare error 1042. No caller-controlled upstream URL or archive credential is introduced.

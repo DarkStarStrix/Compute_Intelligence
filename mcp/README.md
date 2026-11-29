@@ -23,7 +23,7 @@ The existing GitHub collector runs on its existing schedule, persists source obs
 - `data/mcp/catalog.json`: the complete current catalog with original timestamps/source statuses, without the large history array.
 - `data/mcp/history/<sha256-of-offer-id>.json`: small per-listing history files, tagged with the same publication timestamp.
 
-The dev Worker fetches these compatible views from `http://127.0.0.1:8792/data/mcp/`. The R2-backed data service stores its authoritative archive privately. The MCP has no archive credentials. Its code does not redeploy when data changes. The website stays on GitHub Pages and collection is hourly. This migration is dev-only until separately approved for rollout.
+The dev Worker fetches these compatible views from `http://127.0.0.1:8792/data/mcp/`. The R2-backed data service stores its authoritative archive privately. The MCP has no archive credentials. Its code does not redeploy when data changes. The website stays on GitHub Pages and collection is hourly. Hosted development and production Workers use the production data-service URL; the local command overrides it to localhost.
 
 Normal catalog requests rotate a cache key every minute with a 60-second edge TTL. This avoids retaining the old published response behind its default cache headers. Catalog/history generations must match. If publication changes between reads, history retries once with a cache-bypassed catalog; it never combines mismatched generations or silently falls back to old data.
 
