@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
-import { readFile, readdir } from "node:fs/promises";
+import { readFile, readdir, stat } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
 import { pathToFileURL } from "node:url";
-import type { Snapshot } from "../shared/catalog";
+import { evidenceSchema, type Snapshot } from "../shared/catalog";
 import {
   readSnapshot,
   writeSnapshot,
@@ -107,6 +107,34 @@ export async function buildPublication(
   };
 }
 
+// Archive only evidence captured for this collection, never leftover files from another run.
+export async function readEvidence(
+  at: string,
+  directory = "work/provider-evidence"
+) {
+  const evidence: Record<string, string> = {};
+  for (const name of await readdir(directory).catch(() => [])) {
+    if (!/^[a-z0-9-]+\.json$/.test(name)) continue;
+    const text = await readFile(`${directory}/${name}`, "utf8");
+    const parsed = evidenceSchema.safeParse(JSON.parse(text));
+    if (!parsed.success) {
+      // Public API captures have no HTML evidence envelope. Only retain files written by this run.
+      if ((await stat(`${directory}/${name}`)).mtimeMs >= Date.parse(at))
+        evidence[name] = text;
+      continue;
+    }
+    const metadata = parsed.data;
+    if (metadata.retrievedAt !== at) continue;
+    const htmlName = name.replace(/\.json$/, ".html");
+    const html = await readFile(`${directory}/${htmlName}`, "utf8");
+    if (sha256(Buffer.from(html)) !== metadata.contentSha256)
+      throw new Error("Source evidence checksum mismatch");
+    evidence[name] = text;
+    evidence[htmlName] = html;
+  }
+  return evidence;
+}
+
 export async function publish(file: string) {
   const snapshot = readSnapshot(JSON.parse(await readFile(file, "utf8")));
   const previous = await restoreState();
@@ -128,10 +156,7 @@ export async function publish(file: string) {
     Date.parse(snapshot.generatedAt) <= Date.parse(previous.generatedAt)
   )
     throw new Error("Publication must advance the current revision");
-  const evidence: Record<string, string> = {};
-  for (const name of await readdir("work/provider-evidence").catch(() => []))
-    if (/^[a-z0-9-]+\.(html|json)$/.test(name))
-      evidence[name] = await readFile(`work/provider-evidence/${name}`, "utf8");
+  const evidence = await readEvidence(snapshot.generatedAt);
   const payload = await buildPublication(snapshot, previous, evidence);
   for (const part of ["state", "archive", "bundle", "manifest"] as const) {
     const body = payload[part];
