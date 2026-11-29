@@ -129,7 +129,8 @@ describe("published snapshot refresh", () => {
     expect(c.snapshotLoadError).toBe(false);
     expect(c.lastCheckedAt).not.toBeNull();
     expect(listener).toHaveBeenCalledTimes(2);
-    expect(fetchMock.mock.calls[0][0]).toContain("?checked=");
+    expect(fetchMock.mock.calls[0][0]).toContain("/data/current.json");
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ cache: "no-store" });
     unsubscribe();
   });
   it("publishes new data without a reload and preserves the last valid snapshot on failure or rollback", async () => {

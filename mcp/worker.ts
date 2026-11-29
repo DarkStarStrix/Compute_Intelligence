@@ -6,9 +6,12 @@ import { createPublishedData } from "./data";
 import { readBounded } from "../analytics/http";
 
 // A new SDK server per exchange prevents request or client state leaking between callers.
-export function createWorker(data?: Parameters<typeof createServer>[0]) {
+export function createWorker(
+  data?: Parameters<typeof createServer>[0],
+  dataRoot = mcpDataUrl
+) {
   const handler = createMcpHandler(
-    () => createServer(data ?? createPublishedData()),
+    () => createServer(data ?? createPublishedData(fetch, dataRoot)),
     {
       legacy: "stateless",
       maxRequestBodySize: 16384,
@@ -48,7 +51,7 @@ export function createWorker(data?: Parameters<typeof createServer>[0]) {
             version: "0.3.0",
             readOnly: true,
             dataMode: "published-snapshot",
-            dataSource: mcpDataUrl,
+            dataSource: dataRoot,
           },
           { headers }
         );
@@ -138,4 +141,12 @@ export function createWorker(data?: Parameters<typeof createServer>[0]) {
     },
   };
 }
-export default createWorker();
+export default {
+  fetch(request: Request, env: ComputeMcpEnv, ctx: ExecutionContext) {
+    return createWorker(undefined, `${env.DATA_API_URL}/data/mcp/`).fetch(
+      request,
+      env,
+      ctx
+    );
+  },
+};

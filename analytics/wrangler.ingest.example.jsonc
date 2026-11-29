@@ -19,7 +19,7 @@
   },
   "vars": {
     "SITE_ORIGIN": "https://darkstarstrix.github.io",
-    "SNAPSHOT_URL": "https://darkstarstrix.github.io/Compute_Intelligence/data/current.json",
+    "SNAPSHOT_URL": "https://compute-intelligence-data.allanw-mk.workers.dev/data/current.json",
   },
   "d1_databases": [
     {
@@ -48,6 +48,6 @@
     },
   ],
   "triggers": {
-    "crons": ["*/15 * * * *", "17 3 * * *"],
+    "crons": ["20 * * * *", "17 3 * * *"],
   },
 }

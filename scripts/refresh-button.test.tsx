@@ -131,7 +131,7 @@ it("updates mounted provider profiles and preserves the last observations on fai
     expect(profile().textContent).not.toContain("Test region");
     expect(checkTime("time[title]")).toBe(recoveredAt);
     expect(
-      host.querySelector('a[href$="/actions/workflows/pages.yml"]')
+      host.querySelector('a[href$="/actions/workflows/collect.yml"]')
     ).not.toBeNull();
   } finally {
     await act(() => root.unmount());

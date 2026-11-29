@@ -3,6 +3,7 @@ import { createWorker } from "../mcp/worker";
 import { dataFor } from "./fixtures/mcp";
 const env: ComputeMcpEnv = {
   ENVIRONMENT: "development",
+  DATA_API_URL: "http://127.0.0.1:8792",
   ALLOWED_ORIGINS: "http://127.0.0.1:8791",
   ALLOWED_HOSTS: "127.0.0.1:8791",
   IP_LIMIT: { limit: async () => ({ success: true }) },
@@ -270,6 +271,7 @@ it("reports the production environment and rejects dev hosts on the public confi
   const production = {
     ...env,
     ENVIRONMENT: "production",
+    DATA_API_URL: "https://compute-intelligence-data.allanw-mk.workers.dev",
     ALLOWED_HOSTS: "compute-intelligence-mcp.allanw-mk.workers.dev",
     ALLOWED_ORIGINS: "https://darkstarstrix.github.io",
   };

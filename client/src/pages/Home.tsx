@@ -336,7 +336,7 @@ export default function Home() {
           </p>
           <p className="mt-1">
             <a
-              href={`${repositoryUrl}/actions/workflows/pages.yml`}
+              href={`${repositoryUrl}/actions/workflows/collect.yml`}
               target="_blank"
               rel="noopener noreferrer"
               className="font-medium text-teal underline"

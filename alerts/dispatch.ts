@@ -1,4 +1,4 @@
-import { project } from "../shared/project";
+import { project, snapshotUrl } from "../shared/project";
 import { createHash } from "node:crypto";
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { snapshotSchema } from "../shared/catalog";
@@ -82,7 +82,7 @@ async function main() {
   if (!worker || !token || !vapid.publicKey || !vapid.privateKey)
     throw new DispatchError("delivery_configuration_incomplete");
   const response = await fetch(
-    new URL(`data/current.json?checked=${Date.now()}`, SITE),
+    `${process.env.DATA_API_URL ? `${process.env.DATA_API_URL}/data/current.json` : snapshotUrl}?checked=${Date.now()}`,
     {
       redirect: "error",
       signal: AbortSignal.timeout(20_000),

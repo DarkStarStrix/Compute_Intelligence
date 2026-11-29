@@ -56,7 +56,7 @@ Trust depends on preserving what each source actually reports:
 | History        | Charts use recorded observations. Flat rates stay flat; missing intervals do not become invented price movements.             |
 | Rankings       | Observed price ordering does not receive commercial weighting. Equivalent specifications do not prove equivalent performance. |
 
-Collection is scheduled roughly every 15 minutes through GitHub Actions, with a Cloudflare dispatch backup. Scheduling and publication can be delayed. The app checks for a newer snapshot every minute and when you return to the tab. MCP uses the latest published snapshot; it does not probe providers on demand.
+Collection is scheduled hourly through GitHub Actions, with a Cloudflare dispatch backup. Scheduling and publication can be delayed. The app checks for a newer snapshot every minute and when you return to the tab. MCP uses the latest published snapshot; it does not probe providers on demand.
 
 Prices are indicative, not reservations or guarantees of capacity. Confirm stock and final charges with the provider. Cost estimates may exclude taxes, storage, network fees, plan charges, and billing increments not represented in the source.
 
@@ -97,17 +97,17 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-The committed snapshot lets you develop without provider credentials or a cloud account. Use the local URL printed by Vite.
+This dev migration stores observations outside Git. Start the local R2-backed data service and seed it from a verified owner export before running the UI. See [data storage and local setup](docs/data-storage.md). No Cloudflare account is required for the local emulator.
 
 ```sh
 pnpm check             # TypeScript
 pnpm test              # Offline regression suite
-pnpm build:pages       # Build for /Compute_Intelligence/
+pnpm build:pages       # Build for /Compute_Intelligence/; requires VITE_DATA_API_URL
 pnpm dev:mcp           # Local MCP at http://127.0.0.1:8791/mcp
 pnpm smoke:mcp         # Exercise all five tools against the local MCP
 ```
 
-The local MCP reads the live published feed and requires network access. `pnpm collect` contacts configured public sources and rewrites the committed snapshot; it is not needed for routine UI development. `pnpm build` targets a root URL, while `pnpm build:pages` targets GitHub Pages.
+The local MCP reads the local data service. `pnpm collect` contacts public sources and writes the ignored `.data/latest.json`; publication and collection are separate from UI development. `pnpm build` targets a root URL, while `pnpm build:pages` targets GitHub Pages.
 
 ## Architecture and deployment
 

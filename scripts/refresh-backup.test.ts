@@ -5,7 +5,8 @@ const slot = Date.parse("2026-11-12T19:12:00Z");
 
 it.each([
   [14, undefined],
-  [46, "Public price snapshot is overdue"],
+  [65, undefined],
+  [91, "Public price snapshot is overdue"],
 ])(
   "reports a %s-minute-old snapshot even when dispatch fails",
   async (age, issue) => {
@@ -95,7 +96,7 @@ it("dispatches a missed slot through the existing main workflow", async () => {
   );
   expect(request).toHaveBeenCalledTimes(2);
   expect(request.mock.calls[1]).toEqual([
-    expect.stringMatching(/\/pages\.yml\/dispatches$/),
+    expect.stringMatching(/\/collect\.yml\/dispatches$/),
     expect.objectContaining({
       method: "POST",
       body: '{"ref":"main"}',

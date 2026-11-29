@@ -1,29 +1,17 @@
-name: Refresh prices and deploy Pages
-
+name: Deploy GitHub Pages frontend
 on:
   push:
     branches: [main]
-    paths-ignore: ["client/public/data/latest.json"]
-  schedule:
-    # Keep the 15-minute cadence clear of the top-of-hour queue.
-    - cron: "8,23,38,53 * * * *"
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
-  group: pages-refresh
+  group: pages-deploy
   cancel-in-progress: false
-
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 12
-    permissions:
-      contents: write
-    outputs:
-      snapshot_at: ${{ steps.snapshot.outputs.generated_at }}
     steps:
       - uses: actions/checkout@v6
       - uses: pnpm/action-setup@v4
@@ -36,51 +24,15 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm test
-      - name: Collect public price observations
-        run: pnpm collect
-      - name: Retain public source evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: public-pricing-sources
-          path: work/provider-evidence
-          retention-days: 1
-          if-no-files-found: ignore
-      - name: Preserve observations and history
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add client/public/data/latest.json
-          if ! git diff --cached --quiet; then
-            git commit -m "data: refresh observed GPU prices"
-            for attempt in 1 2 3; do
-              if git push origin HEAD:main; then
-                exit 0
-              fi
-              git fetch origin main
-              if ! git rebase origin/main; then
-                git checkout --theirs client/public/data/latest.json
-                git add client/public/data/latest.json
-                GIT_EDITOR=true git rebase --continue
-              fi
-            done
-            echo "::error::Unable to publish the refreshed snapshot after three attempts."
-            exit 1
-          fi
       - run: pnpm build:pages
         env:
+          VITE_DATA_API_URL: ${{ vars.DATA_API_URL }}
           VITE_WATCH_API: ${{ vars.WATCH_API_URL }}
           VITE_ANALYTICS_API_URL: ${{ vars.ANALYTICS_API_URL }}
-      - name: Record the built snapshot timestamp
-        id: snapshot
-        run: |
-          generated_at=$(jq -er .generatedAt dist/data/current.json)
-          printf 'generated_at=%s\n' "$generated_at" >> "$GITHUB_OUTPUT"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
-
   deploy:
     needs: build
     runs-on: ubuntu-latest
@@ -92,49 +44,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy verified snapshot and dashboard
+      - name: Deploy frontend without data archives
         id: deployment
         uses: actions/deploy-pages@v4
-
-      - name: Verify the new snapshot on GitHub Pages
-        env:
-          PAGES_URL: ${{ steps.deployment.outputs.page_url }}
-          EXPECTED_AT: ${{ needs.build.outputs.snapshot_at }}
-        run: |
-          test -n "$PAGES_URL"
-          test -n "$EXPECTED_AT"
-          for attempt in {1..12}; do
-            url="${PAGES_URL%/}/data/current.json?verify=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-$attempt"
-            if curl --fail --silent --show-error --max-time 10 "$url" |
-                jq -e --arg expected "$EXPECTED_AT" '.generatedAt == $expected' >/dev/null &&
-                curl --fail --silent --show-error --max-time 10 "${PAGES_URL%/}/data/mcp/catalog.json?verify=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-$attempt" |
-                jq -e --arg expected "$EXPECTED_AT" '.generatedAt == $expected' >/dev/null; then
-              exit 0
-            fi
-            sleep 5
-          done
-          echo "::error::GitHub Pages did not serve the expected snapshot ($EXPECTED_AT)."
-          exit 1
-
-  alerts:
-    needs: deploy
-    if: ${{ vars.WATCH_API_URL != '' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@v6
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10.4.1
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Deliver price and restock notifications
-        run: pnpm exec tsx alerts/dispatch.ts
-        env:
-          WATCH_API_URL: ${{ vars.WATCH_API_URL }}
-          WATCH_VAPID_PUBLIC: ${{ vars.WATCH_VAPID_PUBLIC }}
-          WATCH_VAPID_PRIVATE: ${{ secrets.WATCH_VAPID_PRIVATE }}
-          WATCH_DISPATCH_TOKEN: ${{ secrets.WATCH_DISPATCH_TOKEN }}

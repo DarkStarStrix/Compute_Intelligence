@@ -13,3 +13,10 @@ alerts/wrangler.local.jsonc
 analytics/wrangler.*.local.jsonc
 
 mcp/.data/
+
+# Authoritative compute data belongs in private object storage, never in the site bundle.
+.data/
+client/public/data/
+data-service/.dev.vars
+
+node_modules
