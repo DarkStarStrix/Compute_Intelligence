@@ -1,7 +1,7 @@
 name: Collect and publish compute data
 on:
   schedule:
-    - cron: "8 * * * *"
+    - cron: "38 * * * *"
   workflow_dispatch:
 permissions:
   contents: read

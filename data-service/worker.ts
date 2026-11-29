@@ -249,11 +249,13 @@ export default {
         range: { offset: entry.offset, length: entry.bytes },
       });
       if (!object) return new Response(null, { status: 503, headers });
-      // Ranged reads and streaming decompression avoid parsing the multi-million-point archive in a Worker.
-      const body = (object.body as ReadableStream<BufferSource>).pipeThrough(
-        new DecompressionStream("gzip")
-      );
-      return new Response(body, { headers });
+      // Serve the stored gzip bytes directly; do not decompress/recompress large chart files in a Worker.
+      headers.set("Content-Encoding", "gzip");
+      const init: ResponseInit & { encodeBody: "manual" } = {
+        headers,
+        encodeBody: "manual",
+      };
+      return new Response(object.body as ReadableStream, init);
     } catch {
       // No raw exception text, request URLs or credentials in public errors.
       return new Response(null, { status: 503, headers });
