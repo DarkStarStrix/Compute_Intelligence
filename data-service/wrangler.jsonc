@@ -19,6 +19,24 @@
       "simple": { "limit": 120, "period": 60 },
     },
   ],
+  "account_id": "96d5e8e196a9df28b978e555c2a6b2bb",
+  "env": {
+    "production": {
+      "name": "compute-intelligence-data",
+      "r2_buckets": [
+        { "binding": "DATA", "bucket_name": "compute-intelligence-data" },
+      ],
+      "vars": { "ALLOWED_ORIGINS": "https://darkstarstrix.github.io" },
+      "ratelimits": [
+        {
+          "name": "IP_LIMIT",
+          "namespace_id": "1062",
+          "simple": { "limit": 120, "period": 60 },
+        },
+      ],
+      "triggers": { "crons": ["43 3 * * *"] },
+    },
+  },
   "observability": {
     "enabled": true,
     "traces": { "enabled": true },

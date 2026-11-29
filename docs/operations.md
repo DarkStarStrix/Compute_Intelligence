@@ -4,9 +4,9 @@
 
 ## Scheduled collection and publication
 
-The collector workflow schedules one run at minute **8** of each hour. It restores the last checksum-verified private state, reuses the existing provider adapters, and publishes data to the separate R2-backed service. It does not commit snapshots or rebuild the website.
+The collector workflow schedules one run at minute **38** of each hour. It restores the last checksum-verified private state, reuses the existing provider adapters, and publishes data to the separate R2-backed service. It does not commit snapshots or rebuild the website.
 
-The Cloudflare backup checks at minute **12** each hour and dispatches `collect.yml` if the primary slot has no successful or active run. The overdue threshold is **90 minutes**; provider quotes still become stale after **two hours**. The backup depends on GitHub accepting the dispatch and is not an independent collector.
+The Cloudflare backup checks at minute **42** each hour and dispatches `collect.yml` if the primary slot has no successful or active run. The overdue threshold is **90 minutes**; provider quotes still become stale after **two hours**. The backup depends on GitHub accepting the dispatch and is not an independent collector.
 
 The backup keeps its existing repository-scoped `GITHUB_ACTIONS_TOKEN` with Actions read/write access. The new collector needs a public `DATA_API_URL` repository variable and a server-side `DATA_PUBLISH_TOKEN` secret. These are not configured in production by this dev change. The publication token can access the data Worker only, not the Cloudflare account.
 

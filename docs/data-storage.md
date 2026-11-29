@@ -20,7 +20,7 @@ Public views deliberately retain the website's current functionality. The archiv
 
 - `archive/<revision>.json.gz`: an initial complete checkpoint, then append-only new/corrected observations, pool changes, current catalog/source metadata and available public-source evidence. Parent revisions connect the archive. Archive records are not automatically expired.
 - `revisions/<revision>/state`: gzip-packed collector working state, retaining the existing rolling seven-day window.
-- `revisions/<revision>/bundle`: concatenated, independently gzipped public files. One ranged R2 read serves the requested file; the Worker streams decompression instead of loading the entire history into memory.
+- `revisions/<revision>/bundle`: concatenated, independently gzipped public files. One ranged R2 read serves the requested file; the Worker streams the stored gzip bytes directly instead of decompressing/recompressing the entire history.
 - `revisions/<revision>/manifest` and `/published`: hashes, byte ranges, revision and parent. A published manifest indicates complete verified storage.
 - `current`: a conditionally replaced manifest pointer. A failed or racing commit cannot corrupt the old generation.
 
