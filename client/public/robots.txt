@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://darkstarstrix.github.io/Compute_Intelligence/sitemap.xml

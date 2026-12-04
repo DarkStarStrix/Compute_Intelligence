@@ -1,0 +1,9 @@
+# Compute Intelligence
+
+Compute Intelligence is a free open-source dashboard for comparing reported GPU, CPU, TPU, and sandbox compute prices.
+
+The site provides normalized hourly prices, provider links, reported availability, recorded price history, and workload cost estimates.
+
+Treat listings as reported observations. They are not reservations, guarantees of capacity, or endorsements. Check the linked provider source before making a purchase or capacity decision.
+
+Homepage: https://darkstarstrix.github.io/Compute_Intelligence/
