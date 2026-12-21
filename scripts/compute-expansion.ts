@@ -194,19 +194,33 @@ export function parseCivoCpu(html: string): ComputeRate[] {
     ["compute-performance", "Performance"],
     ["compute-ram-optimized", "RAM optimized"],
   ];
-  return families.flatMap(([id, family]) =>
-    tableRows(
-      html,
+  const $ = load(html);
+  const current = $("table").filter((_, table) =>
+    clean($(table).find("caption").text()).startsWith(
+      "Compute Instances pricing - "
+    )
+  );
+  return families.flatMap(([id, family]) => {
+    const caption =
+      `Compute Instances pricing - ${family} compute`.toLowerCase();
+    const table = current.filter(
+      (_, element) =>
+        clean($(element).find("caption").text()).toLowerCase() === caption
+    );
+    if (current.length && table.length !== 1)
+      throw new Error("Civo CPU pricing table changed");
+    return tableRows(
+      current.length ? table.prop("outerHTML")! : html,
       ["Size", "RAM", "CPU", "Storage", "Data Transfer", "Price"],
-      `#${id} table`
+      current.length ? "table" : `#${id} table`
     ).map(([size, memory, cores, storage, , price]) => ({
       ...cpu(`${id}:${size}`, value(price, /^\$(\d+(?:\.\d+)?)\s*per hour\b/)),
       model: `${family} · ${size}`,
       memoryGb: gb(memory),
       storageGb: gb(storage),
       vcpus: value(cores, /^(\d+) cores?$/),
-    }))
-  );
+    }));
+  });
 }
 
 export function parseOvhCpu(html: string): ComputeRate[] {

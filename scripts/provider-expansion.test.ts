@@ -11,6 +11,7 @@ import {
 } from "./provider-feeds";
 import {
   parseCanopy,
+  parseDenvr,
   parseGoogleCloud,
   parseOvh,
   parseSesterce,
@@ -22,6 +23,28 @@ import { estimateJobCost } from "../shared/job-cost";
 import { readSnapshot, writeSnapshot } from "../shared/browser-snapshot";
 
 const at = "2026-11-12T03:00:00Z";
+
+it("accepts Denvr spacing around the GPU rate while rejecting other units", () => {
+  const row = (rate: string) =>
+    `<div class="wixui-repeater__item">${[
+      "NVIDIA A100 SXM",
+      "8",
+      "40 GB",
+      "128",
+      "1024 GB",
+      "disk",
+      "network",
+      rate,
+    ]
+      .map(text => `<div data-testid="richTextElement">${text}</div>`)
+      .join("")}</div>`;
+  expect(parseDenvr(row("$1.50/ GPU"), at).offers[0]).toMatchObject({
+    gpuCount: 8,
+    pricePerGpuHr: 1.5,
+    totalNodePriceHr: 12,
+  });
+  expect(() => parseDenvr(row("$1.50 / month"), at)).toThrow();
+});
 
 it("reads Sesterce node rates and rejects disagreement between the price columns", () => {
   const html = `<dl><dt>GPU</dt><dt>Cost From</dt><dt>vRAM</dt><dt>vCPU</dt><dt>RAM</dt><dt>Regions</dt><dt>Cost From</dt></dl>
@@ -152,6 +175,16 @@ it("publishes Sixtytwo term pricing only in the source profile and retains it af
     { pricePerGpuHr: 2.79, term: "12 months, prepaid", ready: "3 to 4 weeks" },
     { pricePerGpuHr: 5.04, term: "24 months", ready: "Live" },
   ]);
+  const primaryOnly =
+    html.slice(
+      0,
+      html.indexOf(
+        "<table><thead><tr><th>GPU</th><th>Quantity</th><th>Region</th>"
+      )
+    ) + "</main>";
+  expect(parseSixtytwo(primaryOnly, at).leaseRates).toMatchObject([
+    { pricePerGpuHr: 2.79, term: "12 months, prepaid" },
+  ]);
   expect(() =>
     parseSixtytwo(html.replace("GPU-hour", "node-month"), at)
   ).toThrow("units");
@@ -242,6 +275,15 @@ describe("GPU catalog APIs", () => {
         at
       ).offers[0].availability
     ).toBe("unavailable");
+    expect(
+      parseLium(
+        {
+          ...lium,
+          nodes: [{ ...node, available_gpu_count: 0, available_now: true }],
+        },
+        at
+      ).offers[0].availability
+    ).toBe("unknown");
     expect(() => parseLium({ ...lium, count: 2 }, at)).toThrow("incomplete");
     expect(() =>
       parseLium({ ...lium, generated_at: "2026-11-12T02:00:00Z" }, at)
@@ -255,6 +297,17 @@ describe("GPU catalog APIs", () => {
         at
       )
     ).toThrow("inconsistent");
+  });
+
+  it("preserves Lium FLEX as a distinct tier", () => {
+    const offer = parseLium({ ...lium, nodes: [{ ...node, tier: "flex" }] }, at)
+      .offers[0];
+    expect(offer).toMatchObject({
+      cloudType: "flex",
+      billingModel: "on-demand",
+      pricePerGpuHr: 4.08,
+      totalNodePriceHr: 32.64,
+    });
   });
 
   it("requires all GPU.ai pages and divides the whole offer price once", () => {
@@ -428,6 +481,10 @@ it("keeps per-GPU and whole-instance rate cards distinct", () => {
     ],
     exclusions: [{ reason: "quote_required" }],
   });
+  expect(
+    parseCanopy(canopy.replace("Price/Hour/GPU", "Price / Hour / GPU"), at)
+      .offers[0].pricePerGpuHr
+  ).toBe(3.25);
   const ovh = table(
     [
       "Name",
@@ -458,6 +515,18 @@ it("keeps per-GPU and whole-instance rate cards distinct", () => {
     totalNodePriceHr: 3.6,
     pricePerGpuHr: 1.8,
   });
+  const upcoming = ovh.replace(
+    "</tbody>",
+    "<tr><td>rubin-nvl8Coming soon</td><td>-</td><td>-</td><td>8x GPU Rubin with NVlink</td><td>-</td><td>25 Gbit/s</td><td>25 Gbit/s max.</td><td>$194.89</td><td>12 months plan</td></tr></tbody>"
+  );
+  const parsedOvh = parseOvh(upcoming, at);
+  expect(parsedOvh.offers).toHaveLength(1);
+  expect(parsedOvh.exclusions).toEqual([
+    { row: "rubin-nvl8Coming soon", reason: "ambiguous_model" },
+  ]);
+  expect(() =>
+    parseOvh(upcoming.replace("rubin-nvl8Coming soon", "rubin-nvl8"), at)
+  ).toThrow();
   const thunder = table(
     ["GPU", "VRAM", "vCPUs", "RAM", "Disk", "Price", "Action"],
     [

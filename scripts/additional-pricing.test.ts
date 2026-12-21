@@ -122,6 +122,27 @@ it("takes Civo's on-demand hourly cell and skips commitment-only plans", () => {
   ).toThrow();
 });
 
+it("reads Civo's redesigned captioned GPU tables and keeps on-demand prices", () => {
+  const html = fixture("civo-current");
+  const { offers } = parseCivo(html, at);
+  expect(offers).toHaveLength(2);
+  expect(
+    offers.find(offer => offer.gpuModelId === "a100-sxm-80gb") ??
+      offers.find(offer => /A100/.test(offer.gpuModelName))
+  ).toMatchObject({
+    gpuCount: 1,
+    totalNodePriceHr: 1.79,
+    pricePerGpuHr: 1.79,
+  });
+  expect(offers.find(offer => /H200/.test(offer.gpuModelName))).toMatchObject({
+    gpuCount: 1,
+    totalNodePriceHr: 3.49,
+  });
+  expect(() =>
+    parseCivo(html.replaceAll(">36 months<", ">unknown<"), at)
+  ).toThrow();
+});
+
 it("keeps Jarvislabs spot rates separate and requires the USD single-GPU view", () => {
   const html = fixture("jarvislabs");
   const { offers } = parseJarvislabs(html, at);

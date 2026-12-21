@@ -22,6 +22,20 @@ const paper = readFileSync(
 );
 
 describe("recorded first-party CoreWeave tables", () => {
+  it("accepts the newer single GPU table without inventing a region", () => {
+    const $ = load(core);
+    const gpuTable = $(".table-v2.gpu-pricing").first().prop("outerHTML")!;
+    const result = parseCoreweave(`<h2>GPU instances</h2>${gpuTable}`, at);
+    expect(result.offers.length).toBeGreaterThan(0);
+    expect(result.offers.every(offer => offer.region === "Not specified")).toBe(
+      true
+    );
+    const h100 = result.offers.find(
+      offer => offer.gpuModelName === "NVIDIA HGX H100"
+    )!;
+    expect(h100.totalNodePriceHr).toBe(49.24);
+    expect(h100.pricePerGpuHr).toBeCloseTo(49.24 / 8);
+  });
   it("extracts 18 on-demand configurations once, preserving regions and node units", () => {
     const result = parseCoreweave(core, at);
     expect(result.offers).toHaveLength(18);

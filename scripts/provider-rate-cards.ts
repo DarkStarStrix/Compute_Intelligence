@@ -38,7 +38,11 @@ function gb(text: string): number {
   return Number(match[1]) * (match[2] === "TB" ? 1000 : 1);
 }
 
-function pricingRows(html: string, matches: (headers: string) => boolean) {
+function pricingRows(
+  html: string,
+  matches: (headers: string) => boolean,
+  required = true
+) {
   const $ = load(html);
   const rows: string[][] = [];
   $("table").each((_, table) => {
@@ -59,7 +63,7 @@ function pricingRows(html: string, matches: (headers: string) => boolean) {
         );
       });
   });
-  if (!rows.length) throw new Error("GPU pricing table changed");
+  if (!rows.length && required) throw new Error("GPU pricing table changed");
   return rows;
 }
 
@@ -177,7 +181,8 @@ export function parseSixtytwo(html: string, at: string): SourceResult {
     ...pricingRows(html, h => h === "GPU|Quantity|Location|Term|Ready|Price"),
     ...pricingRows(
       html,
-      h => h === "GPU|Quantity|Region|Price|Go-live|Term"
+      h => h === "GPU|Quantity|Region|Price|Go-live|Term",
+      false
     ).map(([model, quantity, region, rate, ready, term]) => [
       model,
       quantity,
@@ -206,14 +211,23 @@ export function parseOvh(html: string, at: string): SourceResult {
       h ===
       "Name|Memory|vCore|GPU|Storage|Public network|Private network|Price(excl. taxes/hour)|Price(excl. taxes/month)"
   );
-  return {
-    evidence,
-    offers: rows.map(row => {
-      const [id, ram, cpu, gpu, , , , rate] = row;
-      const model = /^(\d+)x (.+) \((\d+) GB [^()]+\)$/.exec(gpu);
-      if (row.length !== 9 || !model || !/^\d+$/.test(cpu))
-        throw new Error("Unexpected OVHcloud GPU plan");
-      return offer(model[2], {
+  const exclusions: NonNullable<SourceResult["exclusions"]> = [];
+  const offers = rows.flatMap(row => {
+    const [id, ram, cpu, gpu, , , , rate] = row;
+    if (
+      row.length === 9 &&
+      id.endsWith("Coming soon") &&
+      ram === "-" &&
+      cpu === "-"
+    ) {
+      exclusions.push({ row: id, reason: "ambiguous_model" });
+      return [];
+    }
+    const model = /^(\d+)x (.+) \((\d+) GB [^()]+\)$/.exec(gpu);
+    if (row.length !== 9 || !model || !/^\d+$/.test(cpu))
+      throw new Error("Unexpected OVHcloud GPU plan");
+    return [
+      offer(model[2], {
         id,
         count: Number(model[1]),
         vram: Number(model[3]),
@@ -221,16 +235,20 @@ export function parseOvh(html: string, at: string): SourceResult {
         ram: gb(ram),
         rate: usd(rate),
         basis: "per_instance_hour",
-      });
-    }),
-  };
+      }),
+    ];
+  });
+  if (!offers.length) throw new Error("Empty OVHcloud GPU rate card");
+  return { evidence, offers, exclusions };
 }
 
 export function parseCanopy(html: string, at: string): SourceResult {
   const { offer, evidence } = card("canopy", html, at);
   const rows = pricingRows(
     html,
-    h => h === "Instance Type|vCPUs|RAM|NVMe Storage|Public IP|Price/Hour/GPU"
+    h =>
+      h.replace(/\s*\/\s*/g, "/") ===
+      "Instance Type|vCPUs|RAM|NVMe Storage|Public IP|Price/Hour/GPU"
   );
   const exclusions: NonNullable<SourceResult["exclusions"]> = [];
   const offers = rows.flatMap(row => {
@@ -341,7 +359,7 @@ export function parseDenvr(html: string, at: string): SourceResult {
         vram: gb(vram),
         vcpus: Number(cpu),
         ram: gb(ram),
-        rate: usd(rate, /^\$(\d+(?:\.\d+)?) \/ GPU$/),
+        rate: usd(rate, /^\$(\d+(?:\.\d+)?)\s*\/\s*GPU$/),
         basis: "per_gpu_hour",
       })
     );
