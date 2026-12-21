@@ -199,6 +199,61 @@ export function parseDigitalOcean(html: string, at: string): SourceResult {
 export function parseCivo(html: string, at: string): SourceResult {
   const $ = load(html);
   const listings: Listing[] = [];
+  const currentTables = $("table").filter((_, table) =>
+    clean($(table).find("caption").text()).startsWith(
+      "NVIDIA GPUs pricing - NVIDIA "
+    )
+  );
+  if (currentTables.length) {
+    currentTables.each((_, element) => {
+      const table = $(element);
+      const model = /^NVIDIA GPUs pricing - NVIDIA (.+)$/.exec(
+        clean(table.find("caption").text())
+      );
+      const headers = table
+        .find("thead th")
+        .map((_, cell) => clean($(cell).text()))
+        .get();
+      const rows = table.find("tbody tr");
+      if (
+        !model ||
+        headers.join("|") !==
+          "Size|RAM|vCPU|Storage|Data Transfer|On-demand|Commitment36 months" ||
+        !rows.length
+      )
+        throw new Error("Civo GPU pricing table changed");
+      rows.each((_, row) => {
+        const cells = $(row).children("td");
+        const sku =
+          /^(\d+) x NVIDIA (\w+)(?: (SXM))? - (\d+)\s*GB(?: HBM3e)?$/.exec(
+            clean(cells.eq(0).find(".table-cell-secondary").text())
+          );
+        const ram = /^(\d+(?:\.\d+)?)\s*(GB|TB)$/.exec(
+          clean(cells.eq(1).text())
+        );
+        if (
+          cells.length !== 7 ||
+          !sku ||
+          !ram ||
+          model[1].split(" ")[0] !== sku[2] ||
+          (Boolean(sku[3]) !== /\bSXM\b/.test(model[1]) && sku[2] === "A100")
+        )
+          throw new Error("Civo GPU plan changed");
+        const price = clean(cells.eq(5).text());
+        if (price === "N/Aper hour") return;
+        listings.push({
+          sku: `${slug(model[1])}-${sku[1]}`,
+          model: `NVIDIA ${model[1].replace(/ \d+GB$/, "")}`,
+          count: Number(sku[1]),
+          vram: Number(sku[4]),
+          vcpus: quantity(clean(cells.eq(2).text()), /^(\d+)(?: cores)?$/),
+          ram: Number(ram[1]) * (ram[2] === "TB" ? 1000 : 1),
+          rate: usd(price, "per hour"),
+        });
+      });
+    });
+    return result("civo", html, at, listings);
+  }
   $("section#nvidia-gpus table").each((_, element) => {
     const table = $(element);
     const group = table.closest("div[id]");

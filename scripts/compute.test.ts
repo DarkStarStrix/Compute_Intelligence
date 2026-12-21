@@ -2,6 +2,8 @@ import { expect, it, vi } from "vitest";
 import {
   collectCompute,
   parseCloudTpu,
+  parseE2b,
+  parseModal,
   parseSpheronCpu,
 } from "./compute-feeds";
 import { snapshotSchema, type Snapshot } from "../shared/catalog";
@@ -13,6 +15,36 @@ import {
 
 const observedAt = "2026-11-12T03:30:00Z";
 const at = "2026-11-12T03:45:00Z";
+it("selects the one-unit E2B rates even when a half-GiB row comes first", () => {
+  const html = `<table><tr><th>vCPUs</th><th>Plan</th><th>Costs</th></tr>
+    <tr><td>1</td><td>Hobby / Pro</td><td>$0.000014/s</td></tr></table>
+    <table><tr><th>Memory (GiB)</th><th>Plan</th><th>Costs</th></tr>
+    <tr><td>0.5</td><td>Hobby / Pro</td><td>$0.00000225/s</td></tr>
+    <tr><td>1</td><td>Hobby / Pro</td><td>$0.0000045/s</td></tr></table>`;
+  expect(parseE2b(html)[0]).toMatchObject({
+    price: 0.1656,
+    vcpus: 2,
+    memoryGb: 4,
+  });
+  expect(() =>
+    parseE2b(html.replace("$0.0000045/s", "$0.0000045/month"))
+  ).toThrow();
+  expect(() => parseE2b(html.replace("<td>0.5</td>", "<td>1</td>"))).toThrow();
+});
+it("uses Modal active-resource sandbox rates instead of the fixed-billing equivalents", () => {
+  const html = `<body>Modal Sandbox pricing Compute costs Per hour Per second
+    CPU (non-preemptible) *minimum of 0.125 cores per sandbox $0.00003942/core/sec equivalent to $0.00001389/core/sec fixed billing
+    Memory (non-preemptible) *minimum of 128 MiB per sandbox $0.00000667/GiB/sec equivalent to $0.000005/GiB/sec fixed billing
+    Why serverless?</body>`;
+  expect(parseModal(html)[1]).toMatchObject({
+    price: 0.23796,
+    vcpus: 2,
+    memoryGb: 4,
+  });
+  expect(() =>
+    parseModal(html.replace("$0.00003942/core/sec", "$0.00003942/core/month"))
+  ).toThrow();
+});
 const cpuRow = {
   provider: "data-crunch",
   offerId: "CPU-TURIN.4V.16G",
@@ -62,6 +94,9 @@ it("carries TPU model names across regions and rejects monthly rates", () => {
     { model: "Ironwood", kind: "tpu", price: 12, availability: "unknown" },
     { model: "Ironwood", price: 13.2, region: "London · europe-west2" },
   ]);
+  expect(
+    parseCloudTpu(html.replace("Cloud TPU Version", "TPU Version"))[0].price
+  ).toBe(12);
   expect(() =>
     parseCloudTpu(html.replace('aria-checked="true"', 'aria-checked="false"'))
   ).toThrow("hourly");

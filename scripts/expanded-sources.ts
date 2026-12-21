@@ -93,6 +93,41 @@ function pageResult(
 }
 export function parseHyperstack(html: string, at: string): SourceResult {
   const $ = load(html);
+  const currentCard = $("h2")
+    .filter((_, e) => clean($(e).text()) === "On-Demand GPU Pricing")
+    .closest(".hsc-prcb-item");
+  if (currentCard.length) {
+    const headers = currentCard
+      .find(".hsc-prcb-acc_h_label")
+      .map((_, e) => clean($(e).text()).toLowerCase())
+      .get();
+    if (
+      currentCard.length !== 1 ||
+      headers.join("|") !==
+        "gpu model|vram (gb)|max pcpus per gpu|max ram (gb) per gpu|pricing per hour"
+    )
+      throw new Error("Hyperstack headers changed");
+    const offers: GpuOffer[] = [];
+    currentCard.find(".hsc-prcb-acc_b > .hsc-prcb-acc_b_tr").each((_, row) => {
+      const values = $(row)
+        .children(".hsc-prcb-acc_b_col")
+        .map((_, cell) => clean($(cell).text()))
+        .get();
+      if (values.length !== 5 || !/^\d+$/.test(values[1]))
+        throw new Error("Hyperstack row changed");
+      offers.push(
+        pageOffer(
+          "hyperstack",
+          values[0],
+          Number(values[1]),
+          price(values[4]),
+          html,
+          at
+        )
+      );
+    });
+    return pageResult("hyperstack", offers, html, at);
+  }
   const card = $("h3")
     .filter((_, e) => clean($(e).text()) === "On-Demand GPU Pricing")
     .closest(".page-price_card");
@@ -174,16 +209,18 @@ export function parseCrusoe(html: string, at: string): SourceResult {
       .filter((_, e) => $(e).text().includes("GPU model"))
       .text()
   );
-  if (
-    !header.includes("Current on-demand") ||
-    !header.includes("New on-demandstarting Dec 1, 2026")
-  )
+  const currentLayout = header === "GPU modelOn-demand";
+  const transitionLayout =
+    header.includes("Current on-demand") &&
+    header.includes("New on-demandstarting Dec 1, 2026");
+  if (!currentLayout && !transitionLayout)
     throw new Error("Crusoe rate columns changed");
   // The reviewed transition is Dec 1, 2026. Stop rather than extending old rates past it.
-  if (Date.parse(at) >= Date.parse("2026-12-01T00:00:00Z"))
+  if (transitionLayout && Date.parse(at) >= Date.parse("2026-12-01T00:00:00Z"))
     throw new Error("Crusoe rate transition requires review");
   const columns = $(".pricing_gpu-item").first().children(".w-dyn-list");
-  if (columns.length !== 3) throw new Error("Crusoe columns changed");
+  if (columns.length !== (currentLayout ? 2 : 3))
+    throw new Error("Crusoe columns changed");
   const models = columns.eq(0).find("[data-sort-name]");
   const rates = columns.eq(1).find("[role=listitem]");
   if (!models.length || models.length !== rates.length)
@@ -233,6 +270,8 @@ export function parseCrusoe(html: string, at: string): SourceResult {
       exclusions.push({ row: name, reason: "quote_required" });
       return;
     }
+    if (currentLayout && !/^\$\d+(?:\.\d+)?\/GPU-hr$/.test(value))
+      throw new Error("Crusoe GPU rate unit changed");
     const model = `${name} ${tags.replace(/HGX/g, "SXM")}`;
     offers.push(
       pageOffer("crusoe", model, Number(memory[1]), price(value), html, at)

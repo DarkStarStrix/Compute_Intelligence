@@ -40,7 +40,7 @@ const liumFeed = z.object({
       gpu_memory_gb: z.number().nonnegative().nullable(),
       cpu_count: nonnegativeCount.nullable(),
       ram_gb: z.number().nonnegative().nullable(),
-      tier: z.enum(["secure", "spot"]),
+      tier: z.enum(["secure", "flex", "spot"]),
       country_code: z.string().nullable(),
       city: z.string().nullable(),
     })
@@ -56,7 +56,6 @@ export function parseLium(data: unknown, at: string): SourceResult {
     const free = node.available_gpu_count;
     if (
       free > node.gpu_count ||
-      node.available_now !== free > 0 ||
       Math.abs(
         node.price_per_node_hour - node.gpu_count * node.price_per_gpu_hour
       ) > 0.00001
@@ -78,11 +77,13 @@ export function parseLium(data: unknown, at: string): SourceResult {
       tier: node.tier,
       billing: node.tier === "spot" ? "spot" : "on-demand",
       availability:
-        free === 0
-          ? "unavailable"
-          : free < node.gpu_count
-            ? "limited"
-            : "available",
+        node.available_now !== free > 0
+          ? "unknown"
+          : free === 0
+            ? "unavailable"
+            : free < node.gpu_count
+              ? "limited"
+              : "available",
     });
   });
   return { offers };

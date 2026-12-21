@@ -48,6 +48,22 @@ describe("expanded public sources", () => {
       )
     ).toThrow();
   });
+
+  it("reads the redesigned Hyperstack table and rejects changed units", () => {
+    const current = html("hyperstack-current");
+    const result = parseHyperstack(current, at);
+    expect(result.offers).toHaveLength(2);
+    expect(result.offers[0]).toMatchObject({
+      gpuModelName: "NVIDIA A100",
+      pricePerGpuHr: 1.4,
+      availability: "unknown",
+      configurationKnown: false,
+    });
+    expect(() =>
+      parseHyperstack(current.replace("Per Hour", "Per Month"), at)
+    ).toThrow();
+  });
+
   it("reads Verda current single-instance rates and retains distinct configurations", () => {
     const r = parseVerda(html("verda"), at);
     expect(r.offers).toHaveLength(13);
@@ -76,6 +92,15 @@ describe("expanded public sources", () => {
     );
     expect(r.offers.some(o => o.gpuModelId === "b200-sxm")).toBe(false);
     expect(() => parseCrusoe(html("crusoe"), "2026-12-01T00:00:00Z")).toThrow();
+  });
+  it("reads Crusoe's current single on-demand column with explicit GPU-hour rates", () => {
+    const current = html("crusoe-current");
+    const result = parseCrusoe(current, "2026-12-21T16:00:00Z");
+    expect(
+      result.offers.find(o => o.gpuModelId === "h100-sxm")?.pricePerGpuHr
+    ).toBe(4.5);
+    expect(result.exclusions?.length).toBeGreaterThan(0);
+    expect(() => parseCrusoe(current.replace("GPU-hr", "month"), at)).toThrow();
   });
   it("normalizes full Vultr node price and node VRAM by GPU count, without stock inference", () => {
     const r = parseVultr(vultr, at);

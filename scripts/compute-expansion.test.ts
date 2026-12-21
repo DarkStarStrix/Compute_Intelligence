@@ -1,9 +1,34 @@
 import { expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import {
   parseCloudflareSandbox,
   parseHetzner,
   parseVultrCpu,
+  parseCivoCpu,
 } from "./compute-expansion";
+
+it("reads Civo's redesigned compute tables by caption", () => {
+  const html = readFileSync(
+    new URL("./fixtures/civo-current.html", import.meta.url),
+    "utf8"
+  );
+  const rates = parseCivoCpu(html);
+  expect(rates).toHaveLength(4);
+  expect(rates.find(rate => rate.model === "Standard · xSmall")).toMatchObject({
+    price: 0.00744,
+    vcpus: 1,
+    memoryGb: 1,
+    storageGb: 25,
+  });
+  expect(() =>
+    parseCivoCpu(
+      html.replace(
+        "Compute Instances pricing - Standard compute",
+        "Compute Instances pricing - Changed"
+      )
+    )
+  ).toThrow();
+});
 
 it("uses Vultr's exact regional and interruptible rates without claiming stock or including GPUs", () => {
   const plan = {

@@ -124,7 +124,7 @@ export function parseCloudTpu(html: string): ComputeRate[] {
   const table = $("table").filter((_, element) => {
     const cells = $(element).find("tr").first().children();
     return (
-      /^Cloud TPU Version\s*\(per chip-hour\)$/i.test(
+      /^(?:Cloud )?TPU Version\s*\(per chip-hour\)$/i.test(
         clean(cells.first().text())
       ) && /^On Demand \(USD\)/i.test(clean(cells.eq(3).text()))
     );
@@ -270,19 +270,23 @@ function sandboxRates(
 export function parseE2b(html: string): ComputeRate[] {
   const $ = load(html);
   function rate(label: string) {
-    const row = $("table")
-      .filter((_, table) => {
-        const headers = $(table).find("tr").first().children();
-        return (
-          clean(headers.first().text()) === label &&
-          clean(headers.last().text()) === "Costs"
-        );
-      })
+    const table = $("table").filter((_, table) => {
+      const headers = $(table).find("tr").first().children();
+      return (
+        clean(headers.first().text()) === label &&
+        clean(headers.last().text()) === "Costs"
+      );
+    });
+    const matches = table
       .find("tr")
-      .eq(1)
-      .children();
+      .filter(
+        (_, candidate) => clean($(candidate).children().first().text()) === "1"
+      );
+    const row = matches.children();
     const price = /^\$(0\.\d+)\/s$/.exec(clean(row.last().text()));
     if (
+      table.length !== 1 ||
+      matches.length !== 1 ||
       row.length !== 3 ||
       clean(row.first().text()) !== "1" ||
       clean(row.eq(1).text()) !== "Hobby / Pro" ||
@@ -294,7 +298,7 @@ export function parseE2b(html: string): ComputeRate[] {
   return sandboxRates(
     rate("vCPUs"),
     rate("Memory (GiB)"),
-    "Default CPU and RAM. Billed per second. Usage only; paid plans add a subscription.",
+    "Example CPU and RAM configuration. Billed per second. Usage only; paid plans add a subscription.",
     [[2, 4]]
   );
 }
@@ -329,6 +333,25 @@ export function parseModal(html: string): ComputeRate[] {
   if (start < 0 || end < 0)
     throw new Error("Modal sandbox rates section changed");
   const section = body.slice(start, end);
+  const activeCpu =
+    /CPU \(non-preemptible\) \*minimum of 0\.125 cores per sandbox \$(0\.\d+)\/core\/sec equivalent to \$0\.\d+\/core\/sec fixed billing/.exec(
+      section
+    );
+  const activeMemory =
+    /Memory \(non-preemptible\) \*minimum of 128 MiB per sandbox \$(0\.\d+)\/GiB\/sec equivalent to \$0\.\d+\/GiB\/sec fixed billing/.exec(
+      section
+    );
+  if (activeCpu && activeMemory)
+    return sandboxRates(
+      Number(activeCpu[1]) * 1800,
+      Number(activeMemory[1]) * 3600,
+      "Non-preemptible CPU and memory, billed per second at the higher of requested or actual usage. 2 vCPUs represent 1 physical core.",
+      [
+        [1, 1],
+        [2, 4],
+        [4, 8],
+      ]
+    );
   const cpu =
     /Physical core \(2 vCPU equivalent\) \$0\.\d+ (0\.\d+) \/ core \/ sec/.exec(
       section

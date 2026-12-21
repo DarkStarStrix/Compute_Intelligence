@@ -5,9 +5,14 @@ import {
   type Listing,
 } from "./catalog";
 export const billingLabel = (o: Listing) =>
-  o.billingModel === "spot" ? "Spot · interruptible" : "On-demand";
+  o.billingModel === "spot"
+    ? "Spot · interruptible"
+    : o.providerId === "lium" && o.cloudType === "flex"
+      ? "On-demand · may restart"
+      : "On-demand";
 export const cloudTiers: [string, string][] = [
   ["secure", "Secure Cloud"],
+  ["flex", "FLEX · may restart"],
   ["community", "Community Cloud"],
   ["verified", "Verified Cloud"],
   ["vm", "VM"],

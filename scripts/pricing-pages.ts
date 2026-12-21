@@ -75,10 +75,26 @@ export function parseCoreweave(html: string, at: string): SourceResult {
       "GPU Model|GPU Count|VRAM (GB)|vCPUs|System RAM(GB)|Local Storage(TB)|On-Demand Price (Per Hour)"
     )
       throw new Error("CoreWeave pricing headers changed");
-    const region = text($(table).prevAll("h5").first().text())
+    let region = text($(table).prevAll("h5").first().text())
       .replace(/^REGION:\s*/i, "")
       .toUpperCase();
-    if (!["NORTH AMERICA", "EUROPE"].includes(region))
+    if (
+      !region &&
+      $("h2").filter(
+        (_, heading) => text($(heading).text()) === "GPU instances"
+      ).length === 1 &&
+      $(".table-v2.gpu-pricing").filter(
+        (_, candidate) =>
+          text(
+            $(candidate)
+              .find(".table-v2-header .table-header-text")
+              .first()
+              .text()
+          ) === "GPU Model"
+      ).length === 1
+    )
+      region = "Not specified";
+    if (!["NORTH AMERICA", "EUROPE", "Not specified"].includes(region))
       throw new Error("Unknown pricing region");
     regions.push(region);
     const rows = $(table).find(".table-v2-body [role=list] > [role=listitem]");
@@ -134,7 +150,11 @@ export function parseCoreweave(html: string, at: string): SourceResult {
       );
     });
   });
-  if (regions.sort().join("|") !== "EUROPE|NORTH AMERICA")
+  if (
+    !["EUROPE|NORTH AMERICA", "Not specified"].includes(
+      regions.sort().join("|")
+    )
+  )
     throw new Error("CoreWeave region coverage changed");
   return result(
     offers,
