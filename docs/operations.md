@@ -42,7 +42,7 @@ Deployment requires Cloudflare authorization for the intended account. Productio
 
 `/health` confirms service configuration, not provider freshness. Inspect tool publication/observation timestamps and Cloudflare logs for request failures. The IP quota is approximate and per Cloudflare location, not a hard global resource budget. See [MCP documentation](../mcp/README.md), [security boundaries](../mcp/SECURITY.md), and [verification evidence](../mcp/VERIFICATION.md).
 
-The `Public service health` workflow probes the site shell, the data revision and a real production MCP GPU search every 15 minutes. It fails on an HTTP or MCP tool error, a missing catalog, publications more than two hours old, or an MCP snapshot over 90 minutes behind the data service. GitHub Actions schedules can be delayed or skipped; a failed run is visible in Actions, and email or other notifications depend on the account's GitHub notification settings. This is not an independent uptime guarantee or an OAuth token-flow check.
+The `Public service health` workflow probes the site shell, the data revision, a real production MCP GPU search, OAuth metadata and a rejected invalid client-registration request every 15 minutes. It fails on an HTTP or MCP tool error, a missing catalog, publications more than two hours old, an MCP snapshot over 90 minutes behind the data service, or OAuth endpoints that return the old registration placeholder. GitHub Actions schedules can be delayed or skipped; a failed run is visible in Actions, and email or other notifications depend on the account's GitHub notification settings. This is not an independent uptime guarantee or a full OAuth token-flow check.
 
 ## Optional services
 
