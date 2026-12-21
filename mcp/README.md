@@ -14,6 +14,12 @@ Local MCP: `http://127.0.0.1:8791/mcp` (`pnpm dev:mcp`). All endpoints read the 
 
 Tools: `search_compute`, `get_offer`, `compare_offers`, `estimate_job_cost`, `get_price_history`.
 
+Anonymous access remains available. Clients that require OAuth can register and use the authorization-code flow with PKCE after approving access to the same public, read-only data; no user account is created. OAuth tokens expire after one hour, and refresh tokens are not issued, so clients must reauthorize after expiry. A token does not grant additional privileges or establish the user's identity. Invalid presented tokens are rejected.
+
+Consent handles and authorization codes are guarded by separate SQLite-backed Durable Objects keyed by a digest. Each accepted decision or successful exchange can be returned only once; if the guard cannot be reached, the OAuth operation fails closed. A failed token request does not consume the guard. A guard outage can occur after the OAuth library has consumed a code, in which case the client must start authorization again. Markers are retained for 24 hours and removed by an alarm. Development and production use separate KV namespaces and Durable Object namespaces.
+
+`python3 scripts/oauth-local-check.py` checks a local `wrangler dev` Worker; `node scripts/oauth-hosted-check.mjs` exercises development registration, consent, anonymous and authenticated searches, invalid tokens and concurrent replay. To explicitly test production, set `MCP_TEST_URL` to the production MCP origin. This creates test registrations, grants and short-lived replay markers in the selected environment.
+
 Try: “Find three on-demand H100 listings with at least 80 GB VRAM. Compare minimum rental sizes and reported stock, estimate six hours for nine GPUs, then show recorded price history.” CPU, TPU and sandbox searches are supported with their own billing units.
 
 ## Automatic data flow
