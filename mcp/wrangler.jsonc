@@ -6,6 +6,15 @@
   "compatibility_flags": ["global_fetch_strictly_public"],
   "workers_dev": true,
   "preview_urls": false,
+  "durable_objects": {
+    "bindings": [{ "name": "OAUTH_REPLAY", "class_name": "OAuthReplayGuard" }],
+  },
+  "migrations": [
+    { "tag": "oauth-replay-v1", "new_sqlite_classes": ["OAuthReplayGuard"] },
+  ],
+  "kv_namespaces": [
+    { "binding": "OAUTH_KV", "id": "bde93734b2374516b52def4726825778" },
+  ],
   "vars": {
     "ENVIRONMENT": "development",
     "DATA_API_URL": "https://compute-intelligence-data.allanw-mk.workers.dev",
@@ -27,6 +36,14 @@
       "name": "compute-intelligence-mcp",
       "compatibility_date": "2026-11-27",
       "compatibility_flags": ["global_fetch_strictly_public"],
+      "durable_objects": {
+        "bindings": [
+          { "name": "OAUTH_REPLAY", "class_name": "OAuthReplayGuard" },
+        ],
+      },
+      "kv_namespaces": [
+        { "binding": "OAUTH_KV", "id": "2ef378c837054b7388fb4900fc5acf8e" },
+      ],
       "vars": {
         "ENVIRONMENT": "production",
         "DATA_API_URL": "https://compute-intelligence-data.allanw-mk.workers.dev",

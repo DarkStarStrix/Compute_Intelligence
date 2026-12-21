@@ -7,6 +7,9 @@ const env: ComputeMcpEnv = {
   ALLOWED_ORIGINS: "http://127.0.0.1:8791",
   ALLOWED_HOSTS: "127.0.0.1:8791",
   IP_LIMIT: { limit: async () => ({ success: true }) },
+  // Transport-only tests do not exercise the OAuth storage bindings.
+  OAUTH_KV: {} as ComputeMcpEnv["OAUTH_KV"],
+  OAUTH_REPLAY: {} as ComputeMcpEnv["OAUTH_REPLAY"],
 };
 const headers = {
   "Content-Type": "application/json",
