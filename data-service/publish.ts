@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile, readdir, stat } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
 import { pathToFileURL } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import { evidenceSchema, type Snapshot } from "../shared/catalog";
 import {
   readSnapshot,
@@ -181,25 +182,52 @@ export async function publish(file: string) {
       throw new Error(`Data staging failed (${part}, HTTP ${response.status})`);
     await response.body?.cancel();
   }
-  const committed = await dataRequest("/admin/commit", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ revision: snapshot.generatedAt }),
-  });
-  if (!committed.ok)
-    throw new Error(
-      `Data commit failed (HTTP ${committed.status}); previous publication preserved`
-    );
-  const verified = manifestSchema.parse(
-    await (await dataRequest("/admin/current")).json()
+  const verified = await commitAndVerify(
+    payload.manifest,
+    snapshot.generatedAt
   );
-  if (
-    verified.generatedAt !== snapshot.generatedAt ||
-    verified.state.sha256 !== sha256(payload.state)
-  )
-    throw new Error("Published revision verification failed");
   console.log(
     `Verified data publication ${snapshot.generatedAt}; ${Object.keys(verified.files).length} public views, private archive retained.`
+  );
+}
+
+// A lost response or a 5xx can occur after the pointer was updated. Always
+// inspect the current manifest before deciding whether the commit succeeded.
+export async function commitAndVerify(manifest: Uint8Array, revision: string) {
+  const expected = manifestSchema.parse(
+    JSON.parse(Buffer.from(manifest).toString("utf8"))
+  );
+  let commitFailure: string | undefined;
+  try {
+    const response = await dataRequest("/admin/commit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ revision }),
+    });
+    if (!response.ok) commitFailure = `HTTP ${response.status}`;
+    await response.body?.cancel();
+  } catch {
+    commitFailure = "request failed";
+  }
+
+  let current: Manifest;
+  try {
+    const response = await dataRequest("/admin/current");
+    if (!response.ok) throw new Error("Current manifest unavailable");
+    current = manifestSchema.parse(await response.json());
+  } catch {
+    throw new Error(
+      `Data commit outcome unknown${commitFailure ? ` (${commitFailure})` : ""}; current publication could not be verified`
+    );
+  }
+  if (current.generatedAt === revision && isDeepStrictEqual(current, expected))
+    return current;
+  if (current.generatedAt === revision)
+    throw new Error(
+      `Data commit ${commitFailure ? `failed (${commitFailure})` : "verification failed"}; current revision matches but its manifest differs`
+    );
+  throw new Error(
+    `Data commit ${commitFailure ? `failed (${commitFailure})` : "verification failed"}; current publication is ${current.generatedAt}, expected ${revision}`
   );
 }
 
