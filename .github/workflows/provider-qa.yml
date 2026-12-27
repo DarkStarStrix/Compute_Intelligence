@@ -21,6 +21,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Diagnose Google TPU source temporarily
+        run: pnpm exec tsx scripts/compute-live-diagnostic.ts
       - run: pnpm check
       - run: pnpm test
       - name: Build frontend
