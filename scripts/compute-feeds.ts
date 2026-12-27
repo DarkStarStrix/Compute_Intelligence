@@ -6,7 +6,7 @@ import {
   type ComputeRate,
 } from "../shared/compute";
 import { computeExpansion } from "./compute-expansion";
-import { fetchPublicText } from "./http";
+import { fetchPublicText, ProviderHttpError } from "./http";
 import { linode, readLinodePlans } from "./provider-feeds";
 
 const spheronCpu =
@@ -328,6 +328,34 @@ export function parseDaytona(html: string): ComputeRate[] {
 
 export function parseModal(html: string): ComputeRate[] {
   const body = pageText(html);
+  const currentStart = body.indexOf(
+    "Sandboxes Active billing on CPU and memory"
+  );
+  if (currentStart >= 0) {
+    const currentEnd = body.indexOf("Storage & Networking", currentStart);
+    if (currentEnd < 0 || !body.includes("Physical core (2 vCPU equivalent)"))
+      throw new Error("Modal sandbox unit definitions changed");
+    const current = body.slice(currentStart, currentEnd);
+    const cpu =
+      /CPU \*minimum of 0\.125 cores per sandbox \$(0\.\d+) \1 \/ core \/ sec/.exec(
+        current
+      );
+    const memory =
+      /Memory \*minimum of 128 MiB per sandbox \$(0\.\d+) \1 \/ GiB \/ sec/.exec(
+        current
+      );
+    if (!cpu || !memory) throw new Error("Modal sandbox unit rates changed");
+    return sandboxRates(
+      Number(cpu[1]) * 1800,
+      Number(memory[1]) * 3600,
+      "CPU and memory active billing, per second at the higher of requested or actual usage. 2 vCPUs represent 1 physical core.",
+      [
+        [1, 1],
+        [2, 4],
+        [4, 8],
+      ]
+    );
+  }
   const start = body.indexOf("Modal Sandbox pricing");
   const end = body.indexOf("Why serverless?", start);
   if (start < 0 || end < 0)
@@ -373,6 +401,21 @@ export function parseModal(html: string): ComputeRate[] {
 
 const html = (url: string) => fetchPublicText(url, "text/html", {}, 4_000_000);
 
+export async function fetchCloudTpu(): Promise<string> {
+  try {
+    return await html(googleTpu);
+  } catch (error) {
+    const transient =
+      (error instanceof ProviderHttpError &&
+        [429, 500, 502, 503, 504].includes(error.status)) ||
+      error instanceof TypeError ||
+      (error instanceof Error && error.name === "TimeoutError");
+    if (!transient) throw error;
+    await new Promise(resolve => setTimeout(resolve, 500));
+    return html(googleTpu);
+  }
+}
+
 async function json(url: string): Promise<unknown> {
   return JSON.parse(await fetchPublicText(url, "application/json"));
 }
@@ -403,10 +446,7 @@ const computeSources = [
     url: googleTpu,
     dataSource: "pricing_page",
     kinds: ["tpu"],
-    collect: async () =>
-      parseCloudTpu(
-        await fetchPublicText(googleTpu, "text/html", {}, 4_000_000)
-      ),
+    collect: async () => parseCloudTpu(await fetchCloudTpu()),
   },
   {
     providerId: "linode",
@@ -467,7 +507,23 @@ export function collectCompute(previous: ComputeFeed[], at: string) {
           observedAt: at,
           rates,
         });
-      } catch {
+      } catch (error) {
+        if (source.providerId === "gcp" || source.providerId === "modal") {
+          const reason =
+            error instanceof ProviderHttpError
+              ? `HTTP ${error.status}`
+              : error instanceof Error &&
+                  /^(Google Cloud TPU|Invalid Google Cloud TPU|Modal sandbox)/.test(
+                    error.message
+                  )
+                ? error.message
+                : error instanceof Error
+                  ? error.name
+                  : "unknown error";
+          console.warn(
+            `${source.providerName} compute collection failed: ${reason}`
+          );
+        }
         const last = previous.find(
           feed => feed.providerId === source.providerId
         );

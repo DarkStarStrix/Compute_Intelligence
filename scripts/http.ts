@@ -1,6 +1,12 @@
 import { ProxyAgent, fetch as proxyFetch } from "undici";
 
 let proxy: { url: string; agent: ProxyAgent } | undefined;
+export class ProviderHttpError extends Error {
+  constructor(readonly status: number) {
+    super(`Provider HTTP status ${status}`);
+    this.name = "ProviderHttpError";
+  }
+}
 /** Bounded public-provider transport. Callers own parsing and evidence retention. */
 export async function fetchPublicText(
   url: string,
@@ -26,10 +32,11 @@ export async function fetchPublicText(
       dispatcher: proxy!.agent,
     } as Parameters<typeof proxyFetch>[1])) as unknown as Response;
   }
-  if (
-    !response.ok ||
-    !response.headers.get("content-type")?.toLowerCase().includes(accept)
-  ) {
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new ProviderHttpError(response.status);
+  }
+  if (!response.headers.get("content-type")?.toLowerCase().includes(accept)) {
     await response.body?.cancel();
     throw new Error("Provider HTTP failure (status or content type)");
   }
