@@ -123,6 +123,10 @@ export function sources(): Source[] {
     ...providerFeedSources(),
     ...providerRateCardSources(),
     ...newProviderSources(),
-    ...globalProviderSources(),
+    ...globalProviderSources().filter(
+      source =>
+        !["inferencekey", "poxif"].includes(source.id) ||
+        process.env.COLLECTOR_ENABLE_FX === "1"
+    ),
   ];
 }

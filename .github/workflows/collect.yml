@@ -38,6 +38,7 @@ jobs:
         run: pnpm collect
         env:
           COLLECTOR_PROXY_URL: ${{ secrets.COLLECTOR_PROXY_URL }}
+          COLLECTOR_ENABLE_FX: ${{ vars.COLLECTOR_ENABLE_FX }}
       - name: Publish verified data independently of the website
         run: pnpm data:publish
       - name: Verify collection left Git unchanged
