@@ -236,7 +236,7 @@ export function newProviderSources(): Source[] {
         at,
         (html, timestamp) => parseNewProvider(id, html, timestamp),
         2_000_000,
-        id !== "hostinger"
+        true
       ),
   }));
 }

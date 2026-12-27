@@ -283,7 +283,7 @@ export async function fetchPricingPage(
   at: string,
   parse: (html: string, at: string) => SourceResult,
   maxBytes?: number,
-  useProxy = false
+  useProxy = true
 ): Promise<SourceResult> {
   const html = await fetchPublicText(url, "text/html", {}, maxBytes, useProxy);
   // Only public HTML goes into short-lived source artifacts; never authenticated API bodies.

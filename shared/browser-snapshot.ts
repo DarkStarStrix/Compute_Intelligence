@@ -15,6 +15,7 @@ const listingSchema = z.pick(historySchema, {
   billingModel: true,
   dataSource: true,
   sourceUrl: true,
+  fx: true,
 });
 const indexSchema = z.int().check(z.nonnegative());
 
@@ -92,6 +93,7 @@ export function encodeHistory(
       ...(preserveEvidence && {
         dataSource: point.dataSource,
         sourceUrl: point.sourceUrl,
+        fx: point.fx,
       }),
     };
     const key = JSON.stringify(listing);

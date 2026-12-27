@@ -216,7 +216,19 @@ export function configureCatalog(snapshot: Snapshot) {
 
 export function providerLogo(id: string): string {
   if (
-    ["fluid", "salad", "gpuwerk", "neysa", "hostinger", "together"].includes(id)
+    [
+      "fluid",
+      "salad",
+      "gpuwerk",
+      "neysa",
+      "hostinger",
+      "together",
+      "inferencekey",
+      "poxif",
+      "gogpu",
+      "bamboozle",
+      "e2e",
+    ].includes(id)
   )
     return `${import.meta.env.BASE_URL}images/providers/generic.svg`;
   const extensions: Record<string, string> = {

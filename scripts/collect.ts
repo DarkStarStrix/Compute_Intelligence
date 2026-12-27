@@ -152,6 +152,7 @@ export async function collect(
             dataSource: o.dataSource,
             sourceUrl: o.sourceUrl,
             sourceSha256: o.sourceSha256,
+            fx: o.fx,
           }))
         );
       } catch {

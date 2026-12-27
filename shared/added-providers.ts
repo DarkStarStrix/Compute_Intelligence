@@ -1,4 +1,38 @@
 export const addedProviders = {
+  inferencekey: {
+    name: "InferenceKey",
+    website: "https://inferencekey.com/cloud",
+    category: "stable",
+    notes:
+      "Euro-denominated hourly GPU rates converted to USD using ECB reference rates; provider billing remains in euros.",
+  },
+  poxif: {
+    name: "Poxif",
+    website: "https://www.poxif.com/gpu-cloud.html",
+    category: "stable",
+    notes:
+      "Australian GPU rates converted from AUD to USD using ECB reference rates; spot and on-demand differ.",
+  },
+  gogpu: {
+    name: "GoGPU",
+    website: "https://www.gogpu.net/vmPrice",
+    category: "stable",
+    notes:
+      "Published GPU machine rates and locations; prices are not a guarantee of capacity.",
+  },
+  bamboozle: {
+    name: "Bamboozle",
+    website: "https://bamboozle.me/compute/gpu/",
+    category: "stable",
+    notes: "Published Dubai GPU VM hourly rates, excluding optional storage.",
+  },
+  e2e: {
+    name: "E2E Networks",
+    website: "https://www.e2enetworks.com/gpu-cloud",
+    category: "stable",
+    notes:
+      "India GPU rate card with published USD and INR prices; tax excluded.",
+  },
   fluid: {
     name: "Fluid",
     website: "https://fluid.sh/pricing",

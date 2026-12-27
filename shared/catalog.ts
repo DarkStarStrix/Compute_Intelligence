@@ -7,6 +7,14 @@ const nonempty = z.string().check(z.minLength(1));
 const httpsUrl = z.url().check(z.startsWith("https://"));
 const sha256 = z.string().check(z.regex(/^[a-f0-9]{64}$/));
 const count = z.int().check(z.nonnegative());
+export const fxSchema = z.object({
+  currency: z.string().check(z.regex(/^[A-Z]{3}$/)),
+  originalPriceHr: positive,
+  usdPerUnit: positive,
+  referenceDate: z.iso.date(),
+  sourceUrl: httpsUrl,
+  contentSha256: sha256,
+});
 export const offerSchema = z
   .object({
     offerId: nonempty,
@@ -30,6 +38,7 @@ export const offerSchema = z
     cloudType: z.string(),
     dataSource: z.enum(["api", "pricing_page"]),
     sourcePriceHr: z.optional(positive),
+    fx: z.optional(fxSchema),
     priceBasis: z.optional(z.enum(["per_gpu_hour", "per_instance_hour"])),
     sourceSha256: z.optional(sha256),
     observedAt: timestamp,
@@ -68,10 +77,31 @@ export const offerSchema = z
           offer.priceBasis === "per_instance_hour"
             ? offer.totalNodePriceHr
             : offer.pricePerGpuHr;
-        if (Math.abs(expected - offer.sourcePriceHr) > 0.00001)
+        const converted = offer.sourcePriceHr * (offer.fx?.usdPerUnit ?? 1);
+        if (Math.abs(expected - converted) > 0.00001)
           ctx.addIssue({
             code: "custom",
             message: "Raw price basis does not agree with normalized price",
+          });
+      }
+      if (
+        offer.fx &&
+        (offer.fx.currency === "USD" ||
+          !offer.sourcePriceHr ||
+          offer.fx.originalPriceHr !== offer.sourcePriceHr ||
+          !offer.priceBasis)
+      )
+        ctx.addIssue({
+          code: "custom",
+          message: "Invalid currency conversion provenance",
+        });
+      if (offer.fx) {
+        const rateTime = Date.parse(`${offer.fx.referenceDate}T00:00:00.000Z`);
+        const observedTime = Date.parse(offer.observedAt);
+        if (rateTime > observedTime || observedTime - rateTime > 7 * 86400_000)
+          ctx.addIssue({
+            code: "custom",
+            message: "Exchange rate is stale or future-dated",
           });
       }
     })
@@ -140,6 +170,7 @@ export const historySchema = z.object({
   dataSource: z.optional(z.enum(["api", "pricing_page"])),
   sourceUrl: z.optional(httpsUrl),
   sourceSha256: z.optional(sha256),
+  fx: z.optional(fxSchema),
 });
 export const poolPointSchema = z
   .object({

@@ -25,13 +25,15 @@ export function providerOffer(
     billing?: NonNullable<GpuOffer["billingModel"]>;
     availability?: GpuOffer["availability"];
     digest?: string;
+    fx?: NonNullable<GpuOffer["fx"]>;
   }
 ): GpuOffer {
   const count = config.count ?? 1;
   const vram = config.vram || null;
   const billing = config.billing ?? "on-demand";
+  const usdRate = config.rate * (config.fx?.usdPerUnit ?? 1);
   const nodeRate =
-    config.basis === "per_instance_hour" ? config.rate : config.rate * count;
+    config.basis === "per_instance_hour" ? usdRate : usdRate * count;
   return offerSchema.parse({
     offerId: `${providerId}:${config.id}`,
     providerId,
@@ -45,8 +47,7 @@ export function providerOffer(
     vcpus: config.vcpus || null,
     ramGb: config.ram || null,
     region: config.region || "Not specified",
-    pricePerGpuHr:
-      config.basis === "per_gpu_hour" ? config.rate : nodeRate / count,
+    pricePerGpuHr: config.basis === "per_gpu_hour" ? usdRate : nodeRate / count,
     totalNodePriceHr: nodeRate,
     availability: config.availability ?? "unknown",
     providerLink: config.link ?? config.url,
@@ -55,6 +56,7 @@ export function providerOffer(
     billingModel: billing,
     dataSource: config.digest ? "pricing_page" : "api",
     sourcePriceHr: config.rate,
+    fx: config.fx,
     priceBasis: config.basis,
     sourceSha256: config.digest,
     observedAt: config.at,

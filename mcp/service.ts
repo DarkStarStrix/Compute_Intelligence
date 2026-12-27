@@ -52,7 +52,7 @@ export interface ComputeData {
   ): Promise<HistoryResult>;
 }
 const caveat =
-  "Observed prices are indicative. Verify stock and final billing with the provider; equal specifications do not establish equal performance.";
+  "Observed prices are indicative. Non-USD prices use dated ECB reference rates; USD price history can change with exchange rates. Verify stock and final billing with the provider; equal specifications do not establish equal performance.";
 function listings(s: Snapshot): Listing[] {
   return [...s.offers, ...computeListings(s)];
 }
@@ -70,7 +70,10 @@ export function offerView(s: Snapshot, o: Listing, now: number): OfferView {
     billing: o.billingModel ?? "on-demand",
     billingAssumed: o.billingModel === undefined,
     gpuCount: o.gpuCount,
-    minRentalGpus: o.kind ? null : (o.minRentalGpus ?? o.gpuCount),
+    minRentalGpus: o.kind
+      ? null
+      : (o.minRentalGpus ??
+        (o.configurationKnown === false ? null : o.gpuCount)),
     configurationKnown: o.configurationKnown !== false,
     vramPerGpuGb: o.vramPerGpuGb,
     vcpus: o.vcpus,
@@ -89,6 +92,7 @@ export function offerView(s: Snapshot, o: Listing, now: number): OfferView {
     providerUrl: o.providerLink,
     sourceUrl: o.sourceUrl,
     dataSource: o.dataSource,
+    fx: o.fx ?? null,
     terms: o.kind ? (o.terms ?? null) : null,
   };
 }

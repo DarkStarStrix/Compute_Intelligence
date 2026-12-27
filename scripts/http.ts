@@ -12,18 +12,20 @@ export async function fetchPublicText(
   const headers = new Headers(options.headers);
   headers.set("Accept", accept);
   headers.set("User-Agent", "gpu-price-tracker/2.0 (public pricing collector)");
-  const proxyUrl = useProxy ? process.env.COLLECTOR_PROXY_URL : undefined;
-  if (proxyUrl && !/^https?:\/\//.test(proxyUrl))
-    throw new Error("Invalid collector proxy configuration");
-  if (proxyUrl && proxy?.url !== proxyUrl)
-    proxy = { url: proxyUrl, agent: new ProxyAgent(proxyUrl) };
   const request = { ...options, headers, signal: AbortSignal.timeout(20_000) };
-  const response = proxyUrl
-    ? await proxyFetch(url, {
-        ...request,
-        dispatcher: proxy!.agent,
-      } as Parameters<typeof proxyFetch>[1])
-    : await fetch(url, request);
+  let response = await fetch(url, request);
+  const proxyUrl = useProxy ? process.env.COLLECTOR_PROXY_URL : undefined;
+  if (proxyUrl && (response.status === 403 || response.status === 406)) {
+    await response.body?.cancel();
+    if (!/^https?:\/\//.test(proxyUrl))
+      throw new Error("Invalid collector proxy configuration");
+    if (proxy?.url !== proxyUrl)
+      proxy = { url: proxyUrl, agent: new ProxyAgent(proxyUrl) };
+    response = (await proxyFetch(url, {
+      ...request,
+      dispatcher: proxy!.agent,
+    } as Parameters<typeof proxyFetch>[1])) as unknown as Response;
+  }
   if (
     !response.ok ||
     !response.headers.get("content-type")?.toLowerCase().includes(accept)

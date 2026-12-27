@@ -112,6 +112,16 @@ export const offerOutput = z.object({
   providerUrl: z.string(),
   sourceUrl: z.string(),
   dataSource: z.string(),
+  fx: z
+    .object({
+      currency: z.string(),
+      originalPriceHr: z.number(),
+      usdPerUnit: z.number(),
+      referenceDate: z.string(),
+      sourceUrl: z.string(),
+      contentSha256: z.string(),
+    })
+    .nullable(),
   terms: z.string().nullable(),
 });
 export const metadataOutput = {
