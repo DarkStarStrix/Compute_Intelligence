@@ -1,4 +1,80 @@
 export const addedProviders = {
+  inferencekey: {
+    name: "InferenceKey",
+    website: "https://inferencekey.com/cloud",
+    category: "stable",
+    notes:
+      "Euro-denominated hourly GPU rates converted to USD using ECB reference rates; provider billing remains in euros.",
+  },
+  poxif: {
+    name: "Poxif",
+    website: "https://www.poxif.com/gpu-cloud.html",
+    category: "stable",
+    notes:
+      "Australian GPU rates converted from AUD to USD using ECB reference rates; spot and on-demand differ.",
+  },
+  gogpu: {
+    name: "GoGPU",
+    website: "https://www.gogpu.net/vmPrice",
+    category: "stable",
+    notes:
+      "Published GPU machine rates and locations; prices are not a guarantee of capacity.",
+  },
+  bamboozle: {
+    name: "Bamboozle",
+    website: "https://bamboozle.me/compute/gpu/",
+    category: "stable",
+    notes: "Published Dubai GPU VM hourly rates, excluding optional storage.",
+  },
+  e2e: {
+    name: "E2E Networks",
+    website: "https://www.e2enetworks.com/gpu-cloud",
+    category: "stable",
+    notes:
+      "India GPU rate card with published USD and INR prices; tax excluded.",
+  },
+  fluid: {
+    name: "Fluid",
+    website: "https://fluid.sh/pricing",
+    category: "marketplace",
+    notes:
+      "GPU job rates for Fluid Compute. Jobs use interruptible capacity; sandbox rates differ.",
+  },
+  salad: {
+    name: "SaladCloud",
+    website: "https://salad.com/pricing/",
+    category: "marketplace",
+    notes:
+      "Community GPU container rates by priority. Workloads may be interrupted.",
+  },
+  gpuwerk: {
+    name: "GPUwerk",
+    website: "https://gpuwerk.com/pricing/",
+    category: "stable",
+    notes:
+      "Published hourly GPU and server prices. Availability is not established by the rate card.",
+  },
+  neysa: {
+    name: "Neysa",
+    website: "https://neysa.ai/pricing/",
+    category: "stable",
+    notes:
+      "Starting on-demand GPU rates; confirm configuration and stock with the provider.",
+  },
+  hostinger: {
+    name: "Hostinger",
+    website: "https://www.hostinger.com/gpu-hosting",
+    category: "stable",
+    notes:
+      "Starting GPU hosting rates in USD; configuration and regional availability may vary.",
+  },
+  together: {
+    name: "Together AI",
+    website: "https://www.together.ai/pricing",
+    category: "stable",
+    notes:
+      "Published on-demand GPU cluster rates. Minimum cluster sizes and availability may vary.",
+  },
   sesterce: {
     name: "Sesterce",
     website: "https://cloud.sesterce.com/compute",

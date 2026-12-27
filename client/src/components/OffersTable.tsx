@@ -395,6 +395,12 @@ export function OffersTable({
       "Observed at",
       "Source URL",
       "Billing",
+      "Original currency",
+      "Original price per hour",
+      "Original price basis",
+      "USD per currency unit",
+      "ECB reference date",
+      "ECB source URL",
       ...(gpu ? [] : ["Terms"]),
     ];
     const rows = filtered.map(({ offer: o, retained }) => [
@@ -419,6 +425,12 @@ export function OffersTable({
       o.observedAt,
       o.sourceUrl,
       o.billingModel ?? "on-demand",
+      o.fx?.currency ?? "",
+      o.fx?.originalPriceHr ?? "",
+      o.fx ? (o.priceBasis ?? "") : "",
+      o.fx?.usdPerUnit ?? "",
+      o.fx?.referenceDate ?? "",
+      o.fx?.sourceUrl ?? "",
       ...(o.kind ? [o.terms ?? ""] : []),
     ]);
     const url = URL.createObjectURL(
@@ -1027,6 +1039,17 @@ function OfferRow({
             ? hourlyPrice.format(offer.pricePerGpuHr)
             : formatPrice(offer.pricePerGpuHr)}
         </strong>
+        {offer.fx && (
+          <small
+            title={`ECB reference rate ${offer.fx.referenceDate}: 1 ${offer.fx.currency} = ${offer.fx.usdPerUnit} USD`}
+          >
+            {offer.fx.currency} {offer.fx.originalPriceHr} /{" "}
+            {offer.priceBasis === "per_instance_hour"
+              ? "node-hour"
+              : "GPU-hour"}{" "}
+            · ECB {offer.fx.referenceDate}
+          </small>
+        )}
         {!offer.kind &&
           offer.configurationKnown !== false &&
           offer.gpuCount > 1 && (

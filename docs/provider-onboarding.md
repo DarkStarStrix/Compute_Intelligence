@@ -6,7 +6,7 @@ This guide covers GPU, CPU, TPU, and sandbox integrations. A provider can contri
 
 Provide a first-party HTTPS API or official pricing page, a human-readable pricing/product destination, and a small public response sample. Record the sample's source URL, retrieval time, and any exclusions. Explain:
 
-- Currency and raw billing unit; this catalog expects USD hourly prices. Do not silently treat another currency as USD or assume a monthly-to-hourly conversion.
+- Currency and raw billing unit; this catalog displays USD hourly prices. For non-USD hourly rates, record the original amount and currency, ECB reference date, source, digest and conversion factor. Never silently treat another currency as USD or assume a monthly-to-hourly conversion.
 - Hardware or sandbox configuration, GPU count, CPU/RAM allocation, regions, and minimum rentable size where published.
 - On-demand versus spot billing, separately from Secure/Community or other cloud tiers.
 - Whether the source actually reports stock, and how each stock state maps to the catalog.
@@ -43,6 +43,10 @@ Pricing-page offers require `sourceSha256`, raw price/basis, and matching `Sourc
 ### Transport and failure behavior
 
 Use `fetchPublicText` from `scripts/http.ts`; it enforces timeout, content-type, and response-size limits. Bound pagination and reject incomplete responses rather than publishing a partial catalog as complete. Validate upstream timestamps when the source provides them. Do not bypass transport limits or add unbounded retries.
+
+Public pricing pages connect directly first. If a page returns HTTP 403 or 406 and `COLLECTOR_PROXY_URL` is configured, that one request is retried once through the proxy. Rate limits, other errors, provider APIs, the ECB exchange-rate feed, and publication traffic are not proxied. If the retry fails, collection retains the last verified observations. Supply the full proxy URL as a secret through the execution environment; never commit it, print it, or put it into captured pricing evidence. A local environment file on a developer's computer is not available to the hosted collector: an operator must separately configure a GitHub Actions secret and pass it to the collector before hosted runs can use the proxy.
+
+Converted prices use the European Central Bank's daily reference rates. Rates are quoted per euro; USD per source unit is the USD-per-euro rate divided by the source-currency-per-euro rate. The raw ECB response is archived with source evidence. Reject missing currencies, future dates, malformed data, and rates older than seven days; this allows for weekends and holiday closures. Displayed conversions are reference estimates, not the amount charged by the provider or a payment network.
 
 Throw on malformed input, incomplete pagination, unexpected currencies/units, or an extraction failure. Let the collector retain previous data with its original timestamp. Never return success-shaped fake prices or advance timestamps for retained values. The GPU collector permits an authoritative successful empty set; distinguish that explicitly from extraction failure. The compute collector currently treats empty rates as failure and retains previous data. Do not change those semantics in a provider PR without explaining the change and adding coverage.
 

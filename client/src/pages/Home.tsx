@@ -534,9 +534,11 @@ export default function Home() {
                   A scheduled collector reads provider APIs and official pricing
                   tables, then publishes a validated snapshot. Prices are
                   normalized to USD per GPU-hour; node prices retain their GPU
-                  count. History contains collector observations and labeled
-                  provider hourly spot prices. Pool turnover counts listing
-                  changes. Failed refreshes retain their original timestamps.
+                  count. Converted prices use dated ECB reference rates, so USD
+                  history can change with exchange rates. History contains
+                  collector observations and labeled provider hourly spot
+                  prices. Pool turnover counts listing changes. Failed refreshes
+                  retain their original timestamps.
                 </p>
               </div>
               <div className="hidden lg:block w-56 h-56 relative">

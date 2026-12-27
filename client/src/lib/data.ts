@@ -215,6 +215,22 @@ export function configureCatalog(snapshot: Snapshot) {
 // ─── Utility Functions ───────────────────────────────────────────────────────
 
 export function providerLogo(id: string): string {
+  if (
+    [
+      "fluid",
+      "salad",
+      "gpuwerk",
+      "neysa",
+      "hostinger",
+      "together",
+      "inferencekey",
+      "poxif",
+      "gogpu",
+      "bamboozle",
+      "e2e",
+    ].includes(id)
+  )
+    return `${import.meta.env.BASE_URL}images/providers/generic.svg`;
   const extensions: Record<string, string> = {
     hyperstack: "webp",
     vultr: "ico",
