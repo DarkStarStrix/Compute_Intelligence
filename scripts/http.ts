@@ -3,7 +3,7 @@ import { ProxyAgent, fetch as proxyFetch } from "undici";
 let proxy: { url: string; agent: ProxyAgent } | undefined;
 export class ProviderHttpError extends Error {
   constructor(readonly status: number) {
-    super(`Provider HTTP status ${status}`);
+    super(`Provider HTTP failure (status ${status})`);
     this.name = "ProviderHttpError";
   }
 }
