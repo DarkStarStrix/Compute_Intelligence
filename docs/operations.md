@@ -16,6 +16,8 @@ The visible app checks a small revision marker every minute and on focus. An unc
 
 Successful provider refreshes replace that provider's listings. Failed GPU and compute refreshes retain their original timestamps; failed refreshes do not invent history or stock reports. Malformed previous state stops collection. Provider exception strings are not published.
 
+The `Provider and collector QA` pull-request workflow runs type checks, the test suite, and a frontend build without deployment credentials. Its provider-failure tests cover a pricing page refused both directly and by the proxy: the affected provider retains its last verified data while other providers continue refreshing. A passing PR run does not establish that every live provider is reachable; check live collection separately. GitHub branch protection must separately require this check if it should block merging.
+
 The working snapshot and public charts retain a rolling seven-day window. The private archive seeds that entire window and then keeps new/corrected observations and collected evidence in append-only hourly records. Records do not expire just because they leave the chart window. The migration does not recover data already pruned from the current file; older Git commits are left untouched.
 
 Uploads use immutable revision keys and R2-verified SHA-256 checksums. The current pointer advances conditionally only after its manifest, archive, working state and public bundle exist and match sizes/hashes. Competing publishers cannot overwrite each other. A collection-parent receipt prevents a collector from silently publishing over state it did not read. Restore verifies both hash and schema.
