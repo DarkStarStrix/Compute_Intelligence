@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import {
   collectCompute,
+  fetchCloudTpu,
   parseCloudTpu,
   parseE2b,
   parseModal,
@@ -15,6 +16,36 @@ import {
 
 const observedAt = "2026-11-12T03:30:00Z";
 const at = "2026-11-12T03:45:00Z";
+it("retries a transient TPU HTTP failure once but not a blocked response", async () => {
+  const mock = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(
+      new Response("TPU page", { headers: { "content-type": "text/html" } })
+    );
+  vi.stubGlobal("fetch", mock);
+  try {
+    await expect(fetchCloudTpu()).resolves.toBe("TPU page");
+    expect(mock).toHaveBeenCalledTimes(2);
+    mock.mockReset().mockResolvedValue(new Response(null, { status: 403 }));
+    await expect(fetchCloudTpu()).rejects.toThrow();
+    expect(mock).toHaveBeenCalledTimes(1);
+    mock.mockReset().mockResolvedValue(new Response(null, { status: 503 }));
+    await expect(fetchCloudTpu()).rejects.toThrow("503");
+    expect(mock).toHaveBeenCalledTimes(2);
+    mock
+      .mockReset()
+      .mockResolvedValue(
+        new Response("invalid type", {
+          headers: { "content-type": "application/json" },
+        })
+      );
+    await expect(fetchCloudTpu()).rejects.toThrow();
+    expect(mock).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 it("selects the one-unit E2B rates even when a half-GiB row comes first", () => {
   const html = `<table><tr><th>vCPUs</th><th>Plan</th><th>Costs</th></tr>
     <tr><td>1</td><td>Hobby / Pro</td><td>$0.000014/s</td></tr></table>
@@ -43,6 +74,25 @@ it("uses Modal active-resource sandbox rates instead of the fixed-billing equiva
   });
   expect(() =>
     parseModal(html.replace("$0.00003942/core/sec", "$0.00003942/core/month"))
+  ).toThrow();
+});
+it("reads Modal's current sandbox prices without confusing active and fixed rates", () => {
+  const html = `<body>Functions &amp; Servers Physical core (2 vCPU equivalent)
+    Sandboxes Active billing on CPU and memory, only pay for what you use.
+    Compute costs Hour Per hour Second Per second
+    CPU *minimum of 0.125 cores per sandbox $0.00003942 0.00003942 / core / sec $0.1419 0.1419 / core / h equivalent to $0.05/core/h fixed billing
+    Memory *minimum of 128 MiB per sandbox $0.00000667 0.00000667 / GiB / sec $0.024 0.024 / GiB / h equivalent to $0.018/GiB/h fixed billing
+    Storage &amp; Networking</body>`;
+  expect(parseModal(html)[1]).toMatchObject({
+    price: 0.23796,
+    vcpus: 2,
+    memoryGb: 4,
+  });
+  expect(() =>
+    parseModal(html.replace("/ core / sec", "/ core / month"))
+  ).toThrow();
+  expect(() =>
+    parseModal(html.replace("Physical core (2 vCPU equivalent)", "CPU"))
   ).toThrow();
 });
 const cpuRow = {
