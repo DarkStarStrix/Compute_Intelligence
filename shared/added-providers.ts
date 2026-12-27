@@ -1,4 +1,46 @@
 export const addedProviders = {
+  fluid: {
+    name: "Fluid",
+    website: "https://fluid.sh/pricing",
+    category: "marketplace",
+    notes:
+      "GPU job rates for Fluid Compute. Jobs use interruptible capacity; sandbox rates differ.",
+  },
+  salad: {
+    name: "SaladCloud",
+    website: "https://salad.com/pricing/",
+    category: "marketplace",
+    notes:
+      "Community GPU container rates by priority. Workloads may be interrupted.",
+  },
+  gpuwerk: {
+    name: "GPUwerk",
+    website: "https://gpuwerk.com/pricing/",
+    category: "stable",
+    notes:
+      "Published hourly GPU and server prices. Availability is not established by the rate card.",
+  },
+  neysa: {
+    name: "Neysa",
+    website: "https://neysa.ai/pricing/",
+    category: "stable",
+    notes:
+      "Starting on-demand GPU rates; confirm configuration and stock with the provider.",
+  },
+  hostinger: {
+    name: "Hostinger",
+    website: "https://www.hostinger.com/gpu-hosting",
+    category: "stable",
+    notes:
+      "Starting GPU hosting rates in USD; configuration and regional availability may vary.",
+  },
+  together: {
+    name: "Together AI",
+    website: "https://www.together.ai/pricing",
+    category: "stable",
+    notes:
+      "Published on-demand GPU cluster rates. Minimum cluster sizes and availability may vary.",
+  },
   sesterce: {
     name: "Sesterce",
     website: "https://cloud.sesterce.com/compute",

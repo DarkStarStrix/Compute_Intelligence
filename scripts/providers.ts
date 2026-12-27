@@ -10,6 +10,7 @@ import { expandedSources } from "./expanded-sources";
 import { publicPricingSources } from "./pricing-pages";
 import { providerFeedSources } from "./provider-feeds";
 import { providerRateCardSources } from "./provider-rate-cards";
+import { newProviderSources } from "./new-provider-sources";
 
 const nullableNumber = z.number().finite().nonnegative().nullable();
 const capacitySchema = z
@@ -120,5 +121,6 @@ export function sources(): Source[] {
     ...additionalPricingSources(),
     ...providerFeedSources(),
     ...providerRateCardSources(),
+    ...newProviderSources(),
   ];
 }

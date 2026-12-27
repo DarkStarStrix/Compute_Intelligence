@@ -1,18 +1,29 @@
+import { ProxyAgent, fetch as proxyFetch } from "undici";
+
+let proxy: { url: string; agent: ProxyAgent } | undefined;
 /** Bounded public-provider transport. Callers own parsing and evidence retention. */
 export async function fetchPublicText(
   url: string,
   accept: string,
   options: RequestInit = {},
-  maxBytes = 2_000_000
+  maxBytes = 2_000_000,
+  useProxy = false
 ): Promise<string> {
   const headers = new Headers(options.headers);
   headers.set("Accept", accept);
   headers.set("User-Agent", "gpu-price-tracker/2.0 (public pricing collector)");
-  const response = await fetch(url, {
-    ...options,
-    headers,
-    signal: AbortSignal.timeout(20_000),
-  });
+  const proxyUrl = useProxy ? process.env.COLLECTOR_PROXY_URL : undefined;
+  if (proxyUrl && !/^https?:\/\//.test(proxyUrl))
+    throw new Error("Invalid collector proxy configuration");
+  if (proxyUrl && proxy?.url !== proxyUrl)
+    proxy = { url: proxyUrl, agent: new ProxyAgent(proxyUrl) };
+  const request = { ...options, headers, signal: AbortSignal.timeout(20_000) };
+  const response = proxyUrl
+    ? await proxyFetch(url, {
+        ...request,
+        dispatcher: proxy!.agent,
+      } as Parameters<typeof proxyFetch>[1])
+    : await fetch(url, request);
   if (
     !response.ok ||
     !response.headers.get("content-type")?.toLowerCase().includes(accept)

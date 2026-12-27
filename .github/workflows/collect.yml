@@ -36,6 +36,8 @@ jobs:
         run: pnpm data:restore
       - name: Collect public price observations
         run: pnpm collect
+        env:
+          COLLECTOR_PROXY_URL: ${{ secrets.COLLECTOR_PROXY_URL }}
       - name: Publish verified data independently of the website
         run: pnpm data:publish
       - name: Verify collection left Git unchanged
